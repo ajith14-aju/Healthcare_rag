@@ -1,0 +1,127 @@
+import streamlit as st
+from typing import Dict, Any
+
+def render_clinical_report_view(result: Dict[str, Any]):
+    """
+    Renders the AI Clinical Judgment, Safe Medication Schedules,
+    Contraindication Cross-Examination, and Vector Evidence.
+    """
+    candidate_diseases = result.get("candidate_diseases", [])
+    safe_meds = result.get("recommended_medications", [])
+    contraindications = result.get("contraindications", [])
+    interactions = result.get("drug_interactions", [])
+    vector_context = result.get("vector_context", [])
+    ai_report = result.get("ai_report", "")
+
+    st.markdown("### 📋 AI Model Clinical Judgment & Prescription Schedule")
+
+    # Inferred Condition Banner
+    if candidate_diseases:
+        top_cand = candidate_diseases[0]
+        st.markdown(
+            f"""
+            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e293b 100%); border: 1px solid #3b82f6; border-radius: 10px; padding: 18px 24px; margin-bottom: 20px;">
+              <div style="font-size: 13px; text-transform: uppercase; color: #93c5fd; font-weight: 700;">Top Inferred Condition from Knowledge Graph</div>
+              <div style="font-size: 24px; font-weight: 800; color: #ffffff; margin: 4px 0;">{top_cand.get('disease')}</div>
+              <div style="color: #cbd5e1; font-size: 14px;"><strong>Graph Correlation Score:</strong> {top_cand.get('score') * 100:.0f}% match based on symptoms: <em>{', '.join(top_cand.get('matched_symptoms', []))}</em></div>
+              <div style="color: #94a3b8; font-size: 13px; margin-top: 6px;">{top_cand.get('description')}</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    # -------------------------------------------------------------
+    # CONTRAINDICATION & INTERACTION WARNINGS
+    # -------------------------------------------------------------
+    if contraindications or interactions:
+        st.markdown("#### ⚠️ Clinical Safety Flags Detected by Graph Reasoning")
+        if contraindications:
+            for c in contraindications:
+                st.markdown(
+                    f"""
+                    <div style="background: rgba(220, 38, 38, 0.15); border-left: 6px solid #ef4444; border: 1px solid #ef4444; border-radius: 8px; padding: 12px 18px; margin-bottom: 10px;">
+                      <strong style="color: #f87171; font-size: 15px;">🚫 CONTRAINDICATION DETECTED: {c.get('medication')}</strong>
+                      <div style="color: #fca5a5; font-size: 13px; margin-top: 3px;">
+                        Medication <strong>{c.get('medication')}</strong> is strictly contraindicated in patient's pre-existing condition: <strong>{c.get('disease')}</strong>.
+                      </div>
+                      <div style="color: #e2e8f0; font-size: 12px; margin-top: 5px;"><em>Pharmacological mechanism:</em> {c.get('explanation')}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+        if interactions:
+            for i in interactions:
+                st.markdown(
+                    f"""
+                    <div style="background: rgba(234, 88, 12, 0.15); border-left: 6px solid #f97316; border: 1px solid #f97316; border-radius: 8px; padding: 12px 18px; margin-bottom: 10px;">
+                      <strong style="color: #fb923c; font-size: 15px;">⚡ DRUG INTERACTION: {i.get('candidate_drug')} + {i.get('interacting_drug')}</strong>
+                      <div style="color: #fdba74; font-size: 13px; margin-top: 3px;">
+                        Co-administering <strong>{i.get('candidate_drug')}</strong> with patient's active drug <strong>{i.get('interacting_drug')}</strong> produces adverse interaction.
+                      </div>
+                      <div style="color: #e2e8f0; font-size: 12px; margin-top: 5px;"><em>Clinical effect:</em> {i.get('clinical_effect')}</div>
+                      <div style="color: #6ee7b7; font-size: 12px; margin-top: 3px;"><strong>Safe Action:</strong> {i.get('recommendation')}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+    # -------------------------------------------------------------
+    # SAFE RECOMMENDED MEDICATIONS WITH DOSAGE & TIMING
+    # -------------------------------------------------------------
+    st.markdown("#### ✅ Graph-Verified Safe Medications & Dosage Schedule")
+    if safe_meds:
+        st.write("Based on multi-hop graph traversal and contraindication screening, the following medications are safe for this patient:")
+        for med in safe_meds:
+            timing = med.get("timing", "Morning, Night")
+            dosage = med.get("dosage", "Standard dose")
+            instructions = med.get("instructions", "As directed")
+
+            # Determine timing pills
+            morn_active = "Morning" in timing
+            noon_active = "Noon" in timing
+            night_active = "Night" in timing
+
+            st.markdown(
+                f"""
+                <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <span style="font-size: 18px; font-weight: 700; color: #22c55e;">💊 {med.get('name')}</span>
+                    <span style="background: #065f46; color: #a7f3d0; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Verified Safe</span>
+                  </div>
+                  <div style="margin-top: 8px; color: #cbd5e1; font-size: 14px;">
+                    <strong>Prescribed Dosage:</strong> <code style="background:#0f172a; color:#38bdf8; padding:2px 8px; border-radius:4px;">{dosage}</code>
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+                    <strong>Indication:</strong> {med.get('for_disease')}
+                  </div>
+                  <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center;">
+                    <span style="font-size: 13px; color: #94a3b8; font-weight: 600;">Schedule:</span>
+                    <span style="background: {'#0284c7' if morn_active else '#334155'}; color: {'#ffffff' if morn_active else '#64748b'}; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">🌅 Morning {'✓' if morn_active else ''}</span>
+                    <span style="background: {'#0284c7' if noon_active else '#334155'}; color: {'#ffffff' if noon_active else '#64748b'}; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">☀️ Noon {'✓' if noon_active else ''}</span>
+                    <span style="background: {'#0284c7' if night_active else '#334155'}; color: {'#ffffff' if night_active else '#64748b'}; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;">🌙 Night {'✓' if night_active else ''}</span>
+                  </div>
+                  <div style="margin-top: 10px; color: #94a3b8; font-size: 13px;">
+                    <strong>Instructions:</strong> {instructions}
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+    else:
+        st.warning("No standard medications met safe clearance criteria. Please consult a licensed clinician for individualized therapy.")
+
+    # -------------------------------------------------------------
+    # FULL AI CONSULTATION REPORT
+    # -------------------------------------------------------------
+    st.markdown("---")
+    st.markdown("#### 🤖 Full AI Clinical Consultation Report")
+    st.markdown(ai_report)
+
+    # -------------------------------------------------------------
+    # VECTOR RAG EVIDENCE
+    # -------------------------------------------------------------
+    with st.expander("📚 View Supporting Clinical Guidelines (Vector Retrieval Evidence)"):
+        st.caption("These evidence chunks were retrieved from medical monographs using cosine semantic similarity:")
+        for idx, chunk in enumerate(vector_context):
+            st.markdown(f"**[{idx+1}] {chunk.get('title')}** (Similarity: `{chunk.get('similarity_score')}`)")
+            st.text(chunk.get("content"))
+            st.markdown("---")

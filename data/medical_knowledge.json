@@ -1,0 +1,213 @@
+{
+  "diseases": [
+    {
+      "id": "D01",
+      "name": "Type 2 Diabetes",
+      "category": "Endocrine",
+      "description": "A chronic condition affecting the way the body processes blood sugar (glucose).",
+      "symptoms": ["Frequent Urination", "Increased Thirst", "Fatigue", "Blurred Vision", "Unexplained Weight Loss"],
+      "risk_factors": ["Obesity", "Sedentary Lifestyle", "High Carbohydrate Diet", "Family History"],
+      "standard_medications": [
+        {"name": "Metformin", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take with meals"},
+        {"name": "Glipizide", "default_dosage": "5 mg", "default_time": "Morning", "instructions": "Take 30 mins before breakfast"}
+      ]
+    },
+    {
+      "id": "D02",
+      "name": "Hypertension",
+      "category": "Cardiovascular",
+      "description": "Persistently elevated arterial blood pressure putting strain on heart and blood vessels.",
+      "symptoms": ["Morning Headache", "Dizziness", "Shortness of Breath", "Chest Tightness", "Nosebleeds"],
+      "risk_factors": ["High Sodium Diet", "Stress", "Smoking", "Alcohol Consumption", "Age > 50"],
+      "standard_medications": [
+        {"name": "Amlodipine", "default_dosage": "5 mg", "default_time": "Morning", "instructions": "Take at the same time each morning"},
+        {"name": "Lisinopril", "default_dosage": "10 mg", "default_time": "Morning", "instructions": "Monitor blood pressure regularly"}
+      ]
+    },
+    {
+      "id": "D03",
+      "name": "Bronchial Asthma",
+      "category": "Respiratory",
+      "description": "Inflammatory airway disease causing episodic wheezing, shortness of breath, and chest tightness.",
+      "symptoms": ["Wheezing", "Dry Cough", "Shortness of Breath", "Chest Tightness"],
+      "risk_factors": ["Allergen Exposure", "Cold Air", "Air Pollution", "Respiratory Infections"],
+      "standard_medications": [
+        {"name": "Albuterol Inhaler", "default_dosage": "2 puffs (180 mcg)", "default_time": "Morning, Noon, Night", "instructions": "As needed or prescribed"},
+        {"name": "Budesonide Inhaler", "default_dosage": "200 mcg", "default_time": "Morning, Night", "instructions": "Rinse mouth after use"}
+      ]
+    },
+    {
+      "id": "D04",
+      "name": "Peptic Ulcer Disease",
+      "category": "Gastrointestinal",
+      "description": "Sores that develop on the inside lining of the stomach and the upper portion of your small intestine.",
+      "symptoms": ["Burning Stomach Pain", "Heartburn", "Acid Reflux", "Nausea", "Bloating"],
+      "risk_factors": ["H. Pylori Infection", "Chronic NSAID Use", "Smoking", "Excessive Alcohol"],
+      "standard_medications": [
+        {"name": "Omeprazole", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Take 30 minutes before breakfast"},
+        {"name": "Pantoprazole", "default_dosage": "40 mg", "default_time": "Morning", "instructions": "Take on empty stomach"}
+      ]
+    },
+    {
+      "id": "D05",
+      "name": "Upper Respiratory Tract Infection",
+      "category": "Infectious",
+      "description": "Acute viral infection of the nose, sinuses, pharynx, or larynx.",
+      "symptoms": ["High Fever", "Sore Throat", "Runny Nose", "Dry Cough", "Body Aches", "Fatigue"],
+      "risk_factors": ["Crowded Spaces", "Low Immunity", "Seasonal Climate Change"],
+      "standard_medications": [
+        {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Noon, Night", "instructions": "Take after meals; max 4g/day"},
+        {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "May cause mild drowsiness"}
+      ]
+    },
+    {
+      "id": "D06",
+      "name": "Osteoarthritis / Acute Joint Inflammation",
+      "category": "Musculoskeletal",
+      "description": "Joint cartilage degeneration leading to joint friction, pain, stiffness, and inflammation.",
+      "symptoms": ["Joint Pain", "Joint Stiffness", "Knee Swelling", "Decreased Mobility"],
+      "risk_factors": ["Age > 50", "Joint Overuse", "Obesity", "Prior Joint Trauma"],
+      "standard_medications": [
+        {"name": "Paracetamol", "default_dosage": "650 mg", "default_time": "Morning, Night", "instructions": "First-line safe analgesic"},
+        {"name": "Ibuprofen", "default_dosage": "400 mg", "default_time": "Morning, Noon, Night", "instructions": "Take strictly with meals; caution in renal/GI disease"},
+        {"name": "Glucosamine", "default_dosage": "1500 mg", "default_time": "Morning", "instructions": "Nutritional joint support"}
+      ]
+    },
+    {
+      "id": "D07",
+      "name": "Tension Headache / Migraine",
+      "category": "Neurological",
+      "description": "Moderate to severe recurring throbbing headache, often unilateral and exacerbated by sensory stimuli.",
+      "symptoms": ["Severe Headache", "Nausea", "Photophobia", "Throbbing Head Pain", "Neck Stiffness"],
+      "risk_factors": ["Stress", "Lack of Sleep", "Dehydration", "Screen Fatigue"],
+      "standard_medications": [
+        {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Noon", "instructions": "Take at onset of headache"},
+        {"name": "Sumatriptan", "default_dosage": "50 mg", "default_time": "Morning", "instructions": "Specific antimigraine medication"},
+        {"name": "Naproxen", "default_dosage": "250 mg", "default_time": "Morning, Night", "instructions": "Take with food"}
+      ]
+    },
+    {
+      "id": "D08",
+      "name": "Acute Bacterial Pharyngitis",
+      "category": "Infectious",
+      "description": "Bacterial inflammation of the throat tissues causing sharp swallowing pain and high fever.",
+      "symptoms": ["High Fever", "Severe Sore Throat", "Swollen Tonsils", "Difficulty Swallowing"],
+      "risk_factors": ["Exposure to infected individuals", "Impaired immune response"],
+      "standard_medications": [
+        {"name": "Amoxicillin", "default_dosage": "500 mg", "default_time": "Morning, Noon, Night", "instructions": "Complete full 7-day course"},
+        {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "For fever and pain relief"}
+      ]
+    },
+    {
+      "id": "D09",
+      "name": "Gastroesophageal Reflux Disease (GERD)",
+      "category": "Gastrointestinal",
+      "description": "Chronic acid regurgitation irritating the esophageal mucosal lining.",
+      "symptoms": ["Heartburn", "Acid Reflux", "Chest Tightness", "Sour Taste in Mouth", "Belching"],
+      "risk_factors": ["Spicy Foods", "Late Night Meals", "Caffeine", "Obesity"],
+      "standard_medications": [
+        {"name": "Omeprazole", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Take 30 mins before breakfast"},
+        {"name": "Antacid Gel", "default_dosage": "10 ml", "default_time": "Noon, Night", "instructions": "Take 1 hour after meals"}
+      ]
+    },
+    {
+      "id": "D10",
+      "name": "Chronic Kidney Disease (Early Stage)",
+      "category": "Renal",
+      "description": "Gradual loss of kidney filtering capacity often secondary to long-term hypertension or diabetes.",
+      "symptoms": ["Swollen Feet/Ankles", "Fatigue", "Frequent Urination at Night", "Foamy Urine"],
+      "risk_factors": ["Uncontrolled Diabetes", "Uncontrolled Hypertension", "Chronic NSAID Overuse"],
+      "standard_medications": [
+        {"name": "Lisinopril", "default_dosage": "5 mg", "default_time": "Morning", "instructions": "Renal-protective under nephrologist supervision"},
+        {"name": "Torsemide", "default_dosage": "10 mg", "default_time": "Morning", "instructions": "Take in morning to prevent nocturia"}
+      ]
+    }
+  ],
+  "contraindications": [
+    {
+      "medication": "Ibuprofen",
+      "contraindicated_in_disease": "Peptic Ulcer Disease",
+      "severity": "CRITICAL",
+      "explanation": "NSAIDs inhibit COX-1 mucosal protective prostaglandins, causing acute gastric erosion and ulcer perforation."
+    },
+    {
+      "medication": "Ibuprofen",
+      "contraindicated_in_disease": "Chronic Kidney Disease (Early Stage)",
+      "severity": "CRITICAL",
+      "explanation": "NSAIDs constrict afferent renal arterioles, abruptly reducing glomerular filtration and worsening renal failure."
+    },
+    {
+      "medication": "Ibuprofen",
+      "contraindicated_in_disease": "Hypertension",
+      "severity": "MODERATE",
+      "explanation": "NSAIDs cause sodium/water retention and blunt antihypertensive efficacy of ACE-inhibitors and ARBs."
+    },
+    {
+      "medication": "Ibuprofen",
+      "contraindicated_in_disease": "Bronchial Asthma",
+      "severity": "HIGH",
+      "explanation": "NSAID-exacerbated respiratory disease (NERD) triggers acute bronchospasm via leukotriene shunting."
+    },
+    {
+      "medication": "Sumatriptan",
+      "contraindicated_in_disease": "Hypertension",
+      "severity": "CRITICAL",
+      "explanation": "5-HT1B/1D receptor agonist causes coronary and systemic vasoconstriction, risking hypertensive crisis or myocardial ischemia."
+    },
+    {
+      "medication": "Metformin",
+      "contraindicated_in_disease": "Chronic Kidney Disease (Early Stage)",
+      "severity": "HIGH",
+      "explanation": "Reduced renal clearance significantly increases the risk of life-threatening lactic acidosis."
+    },
+    {
+      "medication": "Aspirin",
+      "contraindicated_in_disease": "Peptic Ulcer Disease",
+      "severity": "CRITICAL",
+      "explanation": "Causes mucosal ulceration and irreversible platelet anti-aggregation, creating severe gastrointestinal bleeding risk."
+    },
+    {
+      "medication": "Pseudoephedrine",
+      "contraindicated_in_disease": "Hypertension",
+      "severity": "HIGH",
+      "explanation": "Alpha-adrenergic agonist induces severe peripheral vasoconstriction and tachycardia, spiking systolic blood pressure."
+    }
+  ],
+  "drug_interactions": [
+    {
+      "drug_a": "Lisinopril",
+      "drug_b": "Ibuprofen",
+      "severity": "DANGEROUS",
+      "clinical_effect": "NSAIDs diminish antihypertensive effect of Lisinopril and synergistically elevate risk of acute renal failure and hyperkalemia.",
+      "recommendation": "Avoid combination. Replace Ibuprofen with Paracetamol / Acetaminophen (500mg) for pain relief."
+    },
+    {
+      "drug_a": "Amlodipine",
+      "drug_b": "Ibuprofen",
+      "severity": "MODERATE",
+      "clinical_effect": "Fluid retention from NSAIDs counteracts calcium channel blocker vasodilation.",
+      "recommendation": "Monitor blood pressure; prefer Paracetamol if pain therapy is needed."
+    },
+    {
+      "drug_a": "Metformin",
+      "drug_b": "Ibuprofen",
+      "severity": "HIGH",
+      "clinical_effect": "NSAID-induced renal hypoperfusion impairs Metformin excretion, elevating serum lactate levels.",
+      "recommendation": "Avoid regular NSAIDs; maintain proper hydration and monitor kidney markers."
+    },
+    {
+      "drug_a": "Albuterol Inhaler",
+      "drug_b": "Propranolol",
+      "severity": "CRITICAL",
+      "clinical_effect": "Non-selective beta-blockers antagonize beta-2 bronchodilation, precipitating refractory bronchospasm.",
+      "recommendation": "Never co-prescribe; use cardio-selective agents or alternative antihypertensives."
+    },
+    {
+      "drug_a": "Omeprazole",
+      "drug_b": "Clopidogrel",
+      "severity": "HIGH",
+      "clinical_effect": "CYP2C19 competitive inhibition reduces activation of antiplatelet Clopidogrel.",
+      "recommendation": "Switch Omeprazole to Pantoprazole which has lower CYP2C19 affinity."
+    }
+  ]
+}

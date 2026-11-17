@@ -1,0 +1,46 @@
+# CLINICAL GUIDELINES AND PHARMACOTHERAPY MONOGRAPHS
+
+## CHAPTER 1: TYPE 2 DIABETES MELLITUS AND METABOLIC PHARMACOTHERAPY
+Type 2 Diabetes Mellitus is characterized by peripheral insulin resistance and progressive pancreatic beta-cell secretory failure. Primary symptoms include polydipsia (excessive thirst), polyuria (excessive urination), polyphagia, chronic fatigue, blurred vision, and unintended weight loss.
+First-line pharmacotherapy: Metformin (Glucophage). Typical starting dosage: 500 mg orally once or twice daily with meals (Morning and Night) to minimize gastrointestinal discomfort. Maximum daily dose is 2000-2500 mg. Metformin reduces hepatic glucose production and enhances peripheral glucose uptake.
+Renal safety warning: Metformin is cleared primarily by kidneys. It is contraindicated in patients with severe renal impairment (eGFR < 30 mL/min/1.73m2) due to elevated risk of lactic acidosis. Co-administration of nephrotoxic medications like NSAIDs (Ibuprofen, Naproxen) must be strictly avoided or carefully monitored.
+
+## CHAPTER 2: HYPERTENSION AND ANTIHYPERTENSIVE MANAGEMENT
+Hypertension is defined as persistent systolic blood pressure ≥ 130 mmHg or diastolic blood pressure ≥ 80 mmHg. It is frequently asymptomatic ('silent killer') but patients can manifest morning occipital headache, dizziness, shortness of breath, epistaxis, or chest tightness.
+Core therapeutic agents:
+1. ACE Inhibitors (e.g., Lisinopril): Standard dosage 10 mg to 20 mg once daily in the Morning. Provides vascular endothelial protection and renal hemodynamic stability. Adverse interaction: Combining Lisinopril with NSAIDs (such as Ibuprofen) blunts its antihypertensive effect and increases hyperkalemia and acute kidney injury risk.
+2. Calcium Channel Blockers (e.g., Amlodipine): Dosage 5 mg to 10 mg orally every Morning. Dilates peripheral arterioles. Caution with sudden orthostatic changes.
+Patient advice: Maintain low sodium intake (< 2g/day), monitor BP daily, and do not self-medicate with sympathomimetic decongestants (Pseudoephedrine) or NSAIDs.
+
+## CHAPTER 3: BRONCHIAL ASTHMA AND ACUTE RESPIRATORY SYMPTOMATOLOGY
+Bronchial Asthma is a chronic inflammatory disorder of the airways leading to recurrent episodes of wheezing, breathlessness, nocturnal dry coughing, and chest tightness.
+Therapy consists of:
+1. Short-Acting Beta-2 Agonists (SABA): Albuterol (Salbutamol) inhaler 100-180 mcg (2 puffs) every 4 to 6 hours as needed or distributed Morning, Noon, Night for acute rescue bronchodilation.
+2. Inhaled Corticosteroids (ICS): Budesonide inhaler 200 mcg Morning and Night to suppress airway hyperresponsiveness.
+Critical safety warning: Up to 15% of asthmatic patients suffer from Aspirin-Exacerbated Respiratory Disease (AERD). Nonsteroidal anti-inflammatory drugs (NSAIDs) such as Ibuprofen and Aspirin can precipitate life-threatening acute asthma attacks and bronchospasm due to cysteinyl leukotriene overproduction. For analgesia or fever in asthmatic patients, Paracetamol (Acetaminophen) is the preferred safe alternative.
+
+## CHAPTER 4: GASTROINTESTINAL ULCERATION AND GERD
+Peptic Ulcer Disease involves mucosal breaks in the stomach or duodenum. Cardinal presentation: Epigastric burning pain typically occurring 2-3 hours after meals or at night, relieved or worsened by food, accompanied by belching, nausea, and dyspepsia.
+Treatment:
+Proton Pump Inhibitors (PPIs): Omeprazole 20 mg or Pantoprazole 40 mg taken once daily in the Morning 30 minutes before breakfast. PPIs inhibit hydrogen-potassium ATPase, allowing mucosal healing.
+Antacids: Antacid liquid/gels 10 ml taken Noon and Night after meals for fast relief.
+Absolute Contraindication: NSAIDs (Ibuprofen, Naproxen, Aspirin) severely inhibit gastric COX-1 protective prostaglandins, triggering acute ulcer perforation and catastrophic upper GI bleeding. For pain relief in ulcer patients, Paracetamol at 500 mg is recommended.
+
+## CHAPTER 5: MUSCULOSKELETAL JOINT INFLAMMATION AND SAFE ANALGESIA
+Osteoarthritis and acute joint inflammation result from mechanical cartilage degradation and synovial inflammation. Manifestations include joint pain, morning stiffness lasting < 30 minutes, knee swelling, and restricted range of motion.
+Analgesic selection ladder:
+- First-line safe systemic analgesic: Paracetamol (Acetaminophen) 500 mg to 650 mg Morning and Night (maximum 3000 mg - 4000 mg in 24 hours). Has minimal gastric mucosal irritation and does not affect renal autoregulation or interact negatively with antihypertensives.
+- Second-line NSAID: Ibuprofen 400 mg taken Morning, Noon, Night strictly with meals. CAUTION: Only suitable for patients with NO history of peptic ulcers, NO kidney disease, and NO uncontrolled hypertension. If patient takes Lisinopril, Amlodipine, or Metformin, NSAIDs must NOT be given.
+
+## CHAPTER 6: ACUTE RESPIRATORY INFECTIONS AND SORE THROAT
+Viral and bacterial upper respiratory tract infections present with acute high fever, sore throat, painful swallowing, malaise, and dry cough.
+Management:
+- Paracetamol 500 mg every 6 hours (Morning, Noon, Night) for fever defervescence and systemic analgesia.
+- Antihistamines: Cetirizine 10 mg once daily at Night for rhinitis and nasal drip relief.
+- Hydration, warm saline gargles, and monitoring for secondary bacterial infection.
+
+## CHAPTER 7: MIGRAINE AND TENSION CEPHALALGIA
+Characterized by throbbing, pulsating unilateral headache, photophobia, phonophobia, and nausea.
+Therapy:
+- Paracetamol 500 mg - 1000 mg at onset of headache.
+- Sumatriptan 50 mg: Specific 5-HT1B/1D agonist. CONTRAINDICATED in patients with pre-existing Hypertension, coronary artery disease, or peripheral vascular disease due to significant risk of systemic vasoconstrictive crisis.
