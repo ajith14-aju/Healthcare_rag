@@ -82,6 +82,7 @@
       "risk_factors": ["Stress", "Lack of Sleep", "Dehydration", "Screen Fatigue"],
       "standard_medications": [
         {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Noon", "instructions": "Take at onset of headache"},
+        {"name": "Ibuprofen", "default_dosage": "400 mg", "default_time": "Morning, Night", "instructions": "Take strictly with meals; avoid in ulcers or renal disease"},
         {"name": "Sumatriptan", "default_dosage": "50 mg", "default_time": "Morning", "instructions": "Specific antimigraine medication"},
         {"name": "Naproxen", "default_dosage": "250 mg", "default_time": "Morning, Night", "instructions": "Take with food"}
       ]
@@ -129,6 +130,18 @@
       "contraindicated_in_disease": "Peptic Ulcer Disease",
       "severity": "CRITICAL",
       "explanation": "NSAIDs inhibit COX-1 mucosal protective prostaglandins, causing acute gastric erosion and ulcer perforation."
+    },
+    {
+      "medication": "Naproxen",
+      "contraindicated_in_disease": "Peptic Ulcer Disease",
+      "severity": "CRITICAL",
+      "explanation": "NSAIDs inhibit gastric mucosal protective prostaglandins, triggering acute ulcer perforation and severe GI hemorrhage."
+    },
+    {
+      "medication": "Naproxen",
+      "contraindicated_in_disease": "Hypertension",
+      "severity": "MODERATE",
+      "explanation": "NSAIDs cause sodium/water retention and blunt antihypertensive efficacy of ACE-inhibitors and ARBs."
     },
     {
       "medication": "Ibuprofen",

@@ -34,14 +34,15 @@ def render_patient_intake_form() -> Dict[str, Any]:
     selected_diseases: List[str] = []
     if "Yes" in has_prior:
         st.session_state["has_prior_disease"] = "Yes"
+        safe_defaults = [d for d in st.session_state.get("selected_diseases", ["Hypertension"]) if d in available_diseases]
         selected_diseases = st.multiselect(
             "Select all diagnosed pre-existing diseases:",
             options=available_diseases,
-            default=st.session_state.get("selected_diseases", ["Hypertension"]),
+            default=safe_defaults if safe_defaults else ([] if available_diseases else None),
             help="Select one or more conditions you currently manage."
         )
         custom_disease = st.text_input("Or enter other diagnosed condition (if not listed above):")
-        if custom_disease:
+        if custom_disease and custom_disease.strip():
             selected_diseases.append(custom_disease.strip())
     else:
         st.session_state["has_prior_disease"] = "No"
@@ -144,14 +145,18 @@ def render_patient_intake_form() -> Dict[str, Any]:
     st.markdown("#### Step 3: New Symptoms Currently Experienced")
     st.write("What new symptoms have appeared that you need treatment for?")
 
+    # Determine safe default symptoms
+    candidate_syms = ["Joint Pain", "Knee Swelling"] if "Hypertension" in selected_diseases else ["Severe Headache"]
+    safe_sym_defaults = [s for s in candidate_syms if s in available_symptoms]
+
     new_symptoms = st.multiselect(
         "Select your new symptoms:",
         options=available_symptoms,
-        default=["Joint Pain", "Knee Swelling"] if "Hypertension" in selected_diseases else ["Severe Headache"],
+        default=safe_sym_defaults,
         help="Choose one or more symptoms you are currently experiencing."
     )
     custom_symptom = st.text_input("Or type other symptom (if not listed above):")
-    if custom_symptom:
+    if custom_symptom and custom_symptom.strip():
         new_symptoms.append(custom_symptom.strip())
 
     user_query = st.text_input(

@@ -36,10 +36,10 @@ def render_graph_view(graph_html: str, graph_data: Dict[str, Any]):
         st.markdown("**Graph Entity Nodes:**")
         node_display = [
             {
-                "Entity ID": n.get("id"),
-                "Type / Category": n.get("group"),
-                "Display Label": n.get("label").replace("\n", " "),
-                "Clinical Notes": n.get("title", "").replace("<br>", " | ")
+                "Entity ID": str(n.get("id") or ""),
+                "Type / Category": str(n.get("group") or ""),
+                "Display Label": str(n.get("label") or "").replace("\n", " "),
+                "Clinical Notes": str(n.get("title") or "").replace("<br>", " | ")
             }
             for n in nodes
         ]
