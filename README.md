@@ -111,8 +111,11 @@ Open your browser at **http://127.0.0.1:8000/docs** to test the interactive Swag
 2. **Pre-existing Disease**: Select **Hypertension**.
 3. **Current Medication**: Input **Lisinopril**, Dosage: **10 mg**, Timing: **Morning**.
 4. **New Symptoms**: Select **Joint Pain** and **Knee Swelling**.
-5. **Graph RAG Result**:
-   - Inferred Disease: *Osteoarthritis / Acute Joint Inflammation*
-   - Blocked Medication: **Ibuprofen (NSAID)** is flagged with a red dashed edge and blocked because NSAIDs blunt ACE inhibitors (Lisinopril) and induce acute kidney injury.
-   - Recommended Safe Medication: **Paracetamol**, Dosage: **650 mg**, Timing: **Morning, Night (after meals)**.
-   - Interactive Graph: Visualized with color-coded nodes for Patient, Diseases, Medications, Symptoms, and Warning Edges!
+5. **Medicine Taken / Planned for New Symptoms**:
+   - Check the box: *"I am taking or planning to take a specific medicine for these new symptoms"*.
+   - Enter **Ibuprofen**, Dosage: **400 mg**, Timing: **Noon**.
+6. **Graph RAG Result & Knowledge Graph Judgment**:
+   - **🚨 Risk Alert**: The system immediately flags **Ibuprofen (400 mg at Noon)** as **HIGH RISK**!
+   - **Why It Is Dangerous**: Explains that NSAIDs (Ibuprofen) blunt the antihypertensive action of Lisinopril and spike acute renal injury risk.
+   - **🌟 Best Alternative Suggested**: Recommends **Paracetamol (650 mg, Morning & Night)** as the safe alternative.
+   - **Interactive Knowledge Graph**: Renders the patient's choice as a distinct red node with red warning conflict edges pointing to Lisinopril and Hypertension, and a green directed edge pointing to the **Suggested Best Alternative (Paracetamol)**!
