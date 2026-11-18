@@ -159,6 +159,42 @@ def render_patient_intake_form() -> Dict[str, Any]:
     if custom_symptom and custom_symptom.strip():
         new_symptoms.append(custom_symptom.strip())
 
+    # ---------------------------------------------------------
+    # NEW FEATURE: Taking / Planning to take medicine for this new symptom?
+    # ---------------------------------------------------------
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("##### 💊 Medicine Taken / Planned for These New Symptoms")
+    st.caption("Tell us if you are taking or planning to take a medicine for this symptom. Our Knowledge Graph will check if it is safe or a high risk, and suggest the best alternative!")
+
+    has_symptom_med = st.checkbox(
+        "I am taking or planning to take a specific medicine for these new symptoms",
+        value=True if ("Hypertension" in selected_diseases or "Peptic Ulcer Disease" in selected_diseases) else False,
+        help="Check this if you took or intend to take an over-the-counter or prescription drug for this symptom."
+    )
+
+    entered_symptom_med = None
+    if has_symptom_med:
+        col_sm1, col_sm2 = st.columns(2)
+        with col_sm1:
+            sel_symptom_med = st.selectbox(
+                "Select Medicine:",
+                options=["-- Select from common medicines --"] + available_meds,
+                index=available_meds.index("Ibuprofen") + 1 if "Ibuprofen" in available_meds else 0
+            )
+            custom_symptom_med = st.text_input("Or enter exact medicine name:", placeholder="e.g. Ibuprofen, Aspirin, Naproxen, Paracetamol")
+        with col_sm2:
+            symptom_med_dosage = st.text_input("Dosage of this medicine:", value="400 mg", placeholder="e.g. 400 mg, 500 mg, 1 tablet")
+            symptom_med_timing = st.selectbox("Administration Time:", options=timing_options, index=1)
+
+        final_symptom_med_name = custom_symptom_med.strip() if custom_symptom_med.strip() else (sel_symptom_med if sel_symptom_med != "-- Select from common medicines --" else "")
+        if final_symptom_med_name:
+            entered_symptom_med = {
+                "name": final_symptom_med_name,
+                "dosage": symptom_med_dosage.strip(),
+                "timing": symptom_med_timing
+            }
+
+    st.markdown("<br>", unsafe_allow_html=True)
     user_query = st.text_input(
         "Any specific question or concern for the AI Doctor?",
         placeholder="e.g., Can I take Ibuprofen for this joint pain given my blood pressure medication?"
@@ -172,5 +208,6 @@ def render_patient_intake_form() -> Dict[str, Any]:
         "existing_diseases": selected_diseases,
         "current_medications": st.session_state.get("current_meds_list", []),
         "new_symptoms": new_symptoms,
+        "entered_symptom_medication": entered_symptom_med,
         "user_query": user_query
     }

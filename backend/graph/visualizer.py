@@ -92,6 +92,8 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
     <div class="legend-item"><span class="legend-color" style="background:#d35400;"></span> Inferred Disease Match</div>
     <div class="legend-item"><span class="legend-color" style="background:#27ae60;"></span> Safe Recommended Medication</div>
     <div class="legend-item"><span class="legend-color" style="background:#c0392b;"></span> Blocked / Contraindicated</div>
+    <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> 🚨 Your Choice (Risk Detected)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#2ecc71;"></span> 🌟 Suggested Best Alternative</div>
   </div>
 
   <div class="info-tooltip">

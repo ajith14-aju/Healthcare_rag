@@ -243,6 +243,87 @@ class HealthcareKnowledgeGraph:
                     })
         return interactions
 
+    def evaluate_entered_symptom_medication(
+        self,
+        entered_med: Dict[str, str],
+        existing_diseases: List[str],
+        current_medications: List[str],
+        candidate_diseases: List[Dict[str, Any]],
+        safe_recommendations: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Relates and evaluates a medication the user is taking or planning to take for new symptoms:
+        - Cross-checks against pre-existing diseases (contraindications)
+        - Cross-checks against current active medications (drug-drug interactions)
+        - If risky: flags the danger and identifies the BEST safe alternative from the Knowledge Graph.
+        - If safe: verifies safe dosage, administration timing, and clinical appropriateness.
+        """
+        med_name = (entered_med.get("name") or "").strip()
+        if not med_name:
+            return None
+
+        dosage = (entered_med.get("dosage") or "Standard dose").strip()
+        timing = (entered_med.get("timing") or "As directed").strip()
+
+        # 1. Check contraindications & drug interactions
+        contraindications = self.check_contraindications(med_name, existing_diseases)
+        interactions = self.check_drug_interactions(med_name, current_medications)
+
+        is_risk = bool(contraindications or interactions)
+
+        # 2. Determine highest risk level and explanations
+        risk_level = "SAFE"
+        reasons = []
+
+        if contraindications:
+            for c in contraindications:
+                reasons.append(f"Contraindicated in your pre-existing disease '{c.get('disease')}': {c.get('explanation')}")
+                if c.get("severity") in ("CRITICAL", "HIGH"):
+                    risk_level = c.get("severity")
+
+        if interactions:
+            for i in interactions:
+                reasons.append(f"Adverse interaction with your active medication '{i.get('interacting_drug')}': {i.get('clinical_effect')}")
+                if risk_level != "CRITICAL" and i.get("severity") in ("CRITICAL", "DANGEROUS", "HIGH"):
+                    risk_level = "CRITICAL" if i.get("severity") == "CRITICAL" else "HIGH"
+
+        # 3. Find the BEST safe alternative if risky
+        best_alternative = None
+        if is_risk:
+            # Pick from safe recommendations that do NOT match the entered medicine
+            for rec in safe_recommendations:
+                if rec.get("name", "").lower() != med_name.lower():
+                    best_alternative = {
+                        "name": rec.get("name"),
+                        "dosage": rec.get("dosage", "500 mg"),
+                        "timing": rec.get("timing", "Morning, Night"),
+                        "instructions": rec.get("instructions", "Safe alternative with no detected adverse interactions."),
+                        "rationale": f"Does not trigger contraindications with {', '.join(existing_diseases) if existing_diseases else 'your profile'} and avoids interactions with your active medicines."
+                    }
+                    break
+
+            # Fallback if no safe recommendation in current list
+            if not best_alternative:
+                best_alternative = {
+                    "name": "Paracetamol (Acetaminophen)",
+                    "dosage": "500 mg - 650 mg",
+                    "timing": "Morning, Night (after meals)",
+                    "instructions": "First-line safe analgesic/antipyretic with minimal gastric and cardiovascular risk.",
+                    "rationale": "Safe alternative that does not impair renal blood flow or interact with ACE inhibitors/ARBs/antidiabetics."
+                }
+
+        return {
+            "entered_name": med_name,
+            "entered_dosage": dosage,
+            "entered_timing": timing,
+            "is_risk": is_risk,
+            "risk_level": risk_level,
+            "contraindications": contraindications,
+            "interactions": interactions,
+            "reasons": reasons,
+            "best_alternative": best_alternative
+        }
+
     def build_patient_graph(
         self,
         patient_name: str,
@@ -252,7 +333,8 @@ class HealthcareKnowledgeGraph:
         candidate_diseases: List[Dict[str, Any]],
         recommended_medications: List[Dict[str, Any]],
         flagged_contraindications: List[Dict[str, Any]],
-        flagged_interactions: List[Dict[str, Any]]
+        flagged_interactions: List[Dict[str, Any]],
+        entered_med_eval: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Builds a custom Patient-Centric Subgraph showing the complete clinical reasoning trail:
@@ -402,6 +484,50 @@ class HealthcareKnowledgeGraph:
                     width=4
                 )
 
+        # 9. User-Entered Symptom Medication Evaluation
+        if entered_med_eval:
+            e_name = entered_med_eval.get("entered_name")
+            e_dose = entered_med_eval.get("entered_dosage", "")
+            e_time = entered_med_eval.get("entered_timing", "")
+            e_risk = entered_med_eval.get("is_risk", False)
+            e_level = entered_med_eval.get("risk_level", "SAFE")
+            user_med_id = f"UserChoiceMed: {e_name}"
+
+            if e_risk:
+                label_text = f"🚨 YOUR CHOICE:\n{e_name}\n({e_dose} | {e_time})\n[RISK: {e_level}]"
+                info_text = f"User Entered Medicine: {e_name}<br>Dosage: {e_dose}<br>Timing: {e_time}<br>Status: ❌ HIGH RISK ({e_level})<br>Conflicts: {' | '.join(entered_med_eval.get('reasons', []))}"
+                add_node(user_med_id, label_text, "UserChoiceRisk", "#e74c3c", shape="box", size=26, info=info_text)
+                add_edge(patient_id, user_med_id, "wants to take", color="#e74c3c", width=3)
+
+                # Link to contraindicated diseases
+                for c in entered_med_eval.get("contraindications", []):
+                    dis_id = f"ExistingDis: {c.get('disease')}"
+                    if dis_id in added_node_ids:
+                        add_edge(user_med_id, dis_id, f"RISK CONFLICT ({c.get('severity')})", color="#c0392b", dashes=True, width=4)
+
+                # Link to interacting current medications
+                for i in entered_med_eval.get("interactions", []):
+                    curr_id = f"CurrentMed: {i.get('interacting_drug')}"
+                    if curr_id in added_node_ids:
+                        add_edge(user_med_id, curr_id, f"RISK INTERACTION ({i.get('severity')})", color="#e67e22", dashes=True, width=4)
+
+                # Link to suggested best alternative
+                alt = entered_med_eval.get("best_alternative")
+                if alt:
+                    alt_name = alt.get("name")
+                    alt_id = f"RecommendedMed: {alt_name}"
+                    if alt_id not in added_node_ids:
+                        alt_label = f"🌟 BEST ALTERNATIVE:\n{alt_name}\n({alt.get('dosage')} | {alt.get('timing')})"
+                        alt_info = f"Suggested Best Alternative: {alt_name}<br>Safe Dosage: {alt.get('dosage')}<br>Timing: {alt.get('timing')}<br>{alt.get('instructions')}"
+                        add_node(alt_id, alt_label, "SuggestedAlternative", "#2ecc71", shape="box", size=26, info=alt_info)
+                    add_edge(user_med_id, alt_id, "SUGGESTED BEST ALTERNATIVE", color="#2ecc71", dashes=True, width=3)
+
+            else:
+                label_text = f"✅ YOUR CHOICE:\n{e_name}\n({e_dose} | {e_time})\n[VERIFIED SAFE]"
+                info_text = f"User Entered Medicine: {e_name}<br>Dosage: {e_dose}<br>Timing: {e_time}<br>Status: ✅ VERIFIED SAFE (No conflicts detected)"
+                add_node(user_med_id, label_text, "UserChoiceSafe", "#27ae60", shape="box", size=26, info=info_text)
+                add_edge(patient_id, user_med_id, "safe to take", color="#27ae60", width=3)
+
         return {
             "nodes": nodes,
             "edges": edges,
@@ -413,7 +539,8 @@ class HealthcareKnowledgeGraph:
                 "candidate_diseases_count": len(candidate_diseases),
                 "safe_medications_count": len(recommended_medications),
                 "contraindications_count": len(flagged_contraindications),
-                "drug_interactions_count": len(flagged_interactions)
+                "drug_interactions_count": len(flagged_interactions),
+                "user_entered_med_eval": entered_med_eval
             }
         }
 

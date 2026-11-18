@@ -15,6 +15,72 @@ def render_clinical_report_view(result: Dict[str, Any]):
 
     st.markdown("### 📋 AI Model Clinical Judgment & Prescription Schedule")
 
+    # -------------------------------------------------------------
+    # 0. PATIENT-ENTERED SYMPTOM MEDICINE RISK EVALUATION
+    # -------------------------------------------------------------
+    entered_eval = result.get("entered_med_evaluation")
+    if entered_eval:
+        e_name = entered_eval.get("entered_name")
+        e_dose = entered_eval.get("entered_dosage")
+        e_time = entered_eval.get("entered_timing")
+        e_risk = entered_eval.get("is_risk")
+        e_level = entered_eval.get("risk_level", "SAFE")
+        alt = entered_eval.get("best_alternative")
+
+        if e_risk:
+            alt_html = ""
+            if alt:
+                alt_html = f"""
+                <div style="background: rgba(34, 197, 94, 0.15); border-left: 5px solid #22c55e; border: 1px solid #22c55e; border-radius: 8px; padding: 14px 18px; margin-top: 14px;">
+                  <div style="font-size: 13px; text-transform: uppercase; color: #86efac; font-weight: 800;">🌟 Best Safe Alternative Recommended by Knowledge Graph</div>
+                  <div style="font-size: 18px; font-weight: 700; color: #ffffff; margin: 4px 0;">💊 {alt.get('name')}</div>
+                  <div style="color: #cbd5e1; font-size: 13px;">
+                    <strong>Safe Prescribed Dosage:</strong> <code style="background:#0f172a; color:#38bdf8; padding:2px 8px; border-radius:4px;">{alt.get('dosage')}</code>
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+                    <strong>Optimal Timing:</strong> <span style="background:#0284c7; color:#ffffff; padding:2px 8px; border-radius:4px; font-weight:600;">{alt.get('timing')}</span>
+                  </div>
+                  <div style="color: #94a3b8; font-size: 13px; margin-top: 6px;"><strong>Guidance:</strong> {alt.get('instructions')}</div>
+                  <div style="color: #86efac; font-size: 12px; margin-top: 4px;"><strong>Clinical Rationale:</strong> {alt.get('rationale')}</div>
+                </div>
+                """
+
+            reasons_html = "<br>".join([f"• {r}" for r in entered_eval.get("reasons", [])])
+
+            st.markdown(
+                f"""
+                <div style="background: rgba(220, 38, 38, 0.18); border: 2px solid #ef4444; border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 13px; text-transform: uppercase; color: #fca5a5; font-weight: 800;">🚨 Patient Medicine Risk Alert</span>
+                    <span style="background: #991b1b; color: #fee2e2; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800;">{e_level} RISK DETECTED</span>
+                  </div>
+                  <div style="font-size: 22px; font-weight: 800; color: #ffffff; margin: 8px 0;">
+                    Do NOT Take {e_name} ({e_dose} at {e_time})
+                  </div>
+                  <div style="color: #fecaca; font-size: 14px; margin-bottom: 12px;">
+                    <strong>Why this is dangerous based on your medical graph:</strong><br>
+                    {reasons_html}
+                  </div>
+                  {alt_html}
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+        else:
+            st.markdown(
+                f"""
+                <div style="background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.2);">
+                  <div style="font-size: 13px; text-transform: uppercase; color: #86efac; font-weight: 800;">✅ Patient Medicine Verified Safe</div>
+                  <div style="font-size: 20px; font-weight: 800; color: #ffffff; margin: 6px 0;">
+                    {e_name} ({e_dose} at {e_time}) is Safe to Take
+                  </div>
+                  <div style="color: #cbd5e1; font-size: 14px;">
+                    No contraindications with your diagnosed diseases or active medications were found in the Knowledge Graph.
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
     # Inferred Condition Banner
     if candidate_diseases:
         top_cand = candidate_diseases[0]

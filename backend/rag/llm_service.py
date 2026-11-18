@@ -26,7 +26,8 @@ class HealthcareLLMService:
         recommended_medications: List[Dict[str, Any]],
         contraindications: List[Dict[str, Any]],
         drug_interactions: List[Dict[str, Any]],
-        vector_context: List[Dict[str, Any]]
+        vector_context: List[Dict[str, Any]],
+        entered_med_evaluation: Optional[Dict[str, Any]] = None
     ) -> str:
         """
         Synthesize a structured clinical report using LLM based on Graph RAG multi-hop retrieval.
@@ -37,7 +38,8 @@ class HealthcareLLMService:
                 report = self._call_openai(
                     patient_name, existing_diseases, current_medications,
                     new_symptoms, candidate_diseases, recommended_medications,
-                    contraindications, drug_interactions, vector_context
+                    contraindications, drug_interactions, vector_context,
+                    entered_med_evaluation
                 )
                 if report:
                     return report
@@ -50,7 +52,8 @@ class HealthcareLLMService:
                 report = self._call_gemini(
                     patient_name, existing_diseases, current_medications,
                     new_symptoms, candidate_diseases, recommended_medications,
-                    contraindications, drug_interactions, vector_context
+                    contraindications, drug_interactions, vector_context,
+                    entered_med_evaluation
                 )
                 if report:
                     return report
@@ -61,7 +64,8 @@ class HealthcareLLMService:
         return self._clinical_rules_synthesis(
             patient_name, existing_diseases, current_medications,
             new_symptoms, candidate_diseases, recommended_medications,
-            contraindications, drug_interactions, vector_context
+            contraindications, drug_interactions, vector_context,
+            entered_med_evaluation
         )
 
     def _build_prompt(
@@ -74,7 +78,8 @@ class HealthcareLLMService:
         recommended_medications: List[Dict[str, Any]],
         contraindications: List[Dict[str, Any]],
         drug_interactions: List[Dict[str, Any]],
-        vector_context: List[Dict[str, Any]]
+        vector_context: List[Dict[str, Any]],
+        entered_med_evaluation: Optional[Dict[str, Any]] = None
     ) -> str:
         curr_meds_str = ", ".join([
             f"{m.get('name')} ({m.get('dosage')}, {m.get('timing')})"
@@ -104,6 +109,24 @@ class HealthcareLLMService:
             for i in drug_interactions
         ]) if drug_interactions else "None detected."
 
+        user_choice_str = "None specified by patient."
+        if entered_med_evaluation:
+            e_name = entered_med_evaluation.get("entered_name")
+            e_dose = entered_med_evaluation.get("entered_dosage")
+            e_time = entered_med_evaluation.get("entered_timing")
+            e_risk = entered_med_evaluation.get("is_risk")
+            e_level = entered_med_evaluation.get("risk_level")
+            e_reasons = " | ".join(entered_med_evaluation.get("reasons", []))
+            alt = entered_med_evaluation.get("best_alternative")
+            alt_str = f"{alt.get('name')} ({alt.get('dosage')}, {alt.get('timing')}) - {alt.get('instructions')}" if alt else "N/A"
+            user_choice_str = (
+                f"- Medicine: {e_name}\n"
+                f"- Entered Dosage & Timing: {e_dose} at {e_time}\n"
+                f"- Evaluation Status: {'❌ RISK DETECTED (' + e_level + ')' if e_risk else '✅ VERIFIED SAFE'}\n"
+                f"- Clinical Conflict: {e_reasons}\n"
+                f"- Suggested Best Alternative: {alt_str}"
+            )
+
         corpus_str = "\n\n".join([
             f"[{doc.get('title')}]:\n{doc.get('content')}"
             for doc in vector_context[:2]
@@ -119,6 +142,9 @@ Analyze the following graph connections retrieved from the Healthcare Knowledge 
 
 ### NEW SYMPTOMATOLOGY PRESENTED:
 - Symptoms: {symp_str}
+
+### PATIENT-ENTERED SYMPTOM MEDICATION EVALUATION:
+{user_choice_str}
 
 ### GRAPH-RETRIEVED CANDIDATE CONDITIONS:
 {cands_str}
@@ -137,10 +163,11 @@ Analyze the following graph connections retrieved from the Healthcare Knowledge 
 
 ### TASK:
 Provide a comprehensive, empathetic, and medically rigorous consultation summary:
-1. Clinical Assessment & Inferred Condition: Explain how the reported symptoms connect to the suspected condition in the graph.
-2. Safety & Contraindication Cross-Examination: Explain clearly why any risky medications were blocked or rejected based on the patient's existing disease or current medication schedule.
-3. Recommended Safe Treatment Protocol: Detail the recommended medicine, exact safe dosage, and specific administration timing (Morning / Noon / Night with meal instructions).
-4. Monitoring & Red-Flag Warnings: When the patient must seek emergency or in-person physician evaluation.
+1. Patient's Specified Medicine Evaluation: Directly address the medicine the patient entered ({entered_med_evaluation.get('entered_name') if entered_med_evaluation else 'if any'}). State clearly whether taking it is a severe risk or safe. If it is a risk, explain why and recommend the best safe alternative medicine with exact dosage and timing!
+2. Clinical Assessment & Inferred Condition: Explain how the reported symptoms connect to the suspected condition in the graph.
+3. Safety & Contraindication Cross-Examination: Explain clearly why any risky medications were blocked or rejected based on the patient's existing disease or current medication schedule.
+4. Recommended Safe Treatment Protocol: Detail the recommended medicine, exact safe dosage, and specific administration timing (Morning / Noon / Night with meal instructions).
+5. Monitoring & Red-Flag Warnings: When the patient must seek emergency or in-person physician evaluation.
 """
         return prompt
 
@@ -178,7 +205,8 @@ Provide a comprehensive, empathetic, and medically rigorous consultation summary
         recommended_medications: List[Dict[str, Any]],
         contraindications: List[Dict[str, Any]],
         drug_interactions: List[Dict[str, Any]],
-        vector_context: List[Dict[str, Any]]
+        vector_context: List[Dict[str, Any]],
+        entered_med_evaluation: Optional[Dict[str, Any]] = None
     ) -> str:
         """High-fidelity deterministic clinical graph synthesis engine."""
         top_cand = candidate_diseases[0] if candidate_diseases else None
@@ -191,13 +219,41 @@ Provide a comprehensive, empathetic, and medically rigorous consultation summary
         lines.append(f"## 🩺 Clinical Graph RAG Consultation Report")
         lines.append(f"**Patient:** {patient_name} | **Status:** Evaluated via Healthcare Knowledge Graph\n")
 
-        lines.append(f"### 1. Inferred Clinical Assessment")
+        # 1. EVALUATION OF USER-ENTERED SYMPTOM MEDICATION (If provided)
+        if entered_med_evaluation:
+            e_name = entered_med_evaluation.get("entered_name")
+            e_dose = entered_med_evaluation.get("entered_dosage")
+            e_time = entered_med_evaluation.get("entered_timing")
+            e_risk = entered_med_evaluation.get("is_risk")
+            e_level = entered_med_evaluation.get("risk_level", "SAFE")
+            alt = entered_med_evaluation.get("best_alternative")
+
+            lines.append("### 🚨 Safety Review of Your Entered Symptom Medicine")
+            if e_risk:
+                lines.append(f"- **Your Entered Medicine:** **{e_name}** (Dosage: `{e_dose}`, Timing: `{e_time}`)")
+                lines.append(f"- **Safety Verdict:** ❌ **HIGH RISK / DANGEROUS TO TAKE** (Risk Level: `{e_level}`)")
+                lines.append("- **Clinical Hazards Identified by Knowledge Graph:**")
+                for r in entered_med_evaluation.get("reasons", []):
+                    lines.append(f"  • {r}")
+                if alt:
+                    lines.append(f"\n🌟 **Suggested Best Alternative Medicine:** **{alt.get('name')}**")
+                    lines.append(f"- **Safe Dosage:** `{alt.get('dosage')}`")
+                    lines.append(f"- **Optimal Timing:** `{alt.get('timing')}`")
+                    lines.append(f"- **Administration Guidance:** {alt.get('instructions')}")
+                    lines.append(f"- **Why it is safer:** {alt.get('rationale')}")
+            else:
+                lines.append(f"- **Your Entered Medicine:** **{e_name}** (Dosage: `{e_dose}`, Timing: `{e_time}`)")
+                lines.append(f"- **Safety Verdict:** ✅ **VERIFIED SAFE TO TAKE**")
+                lines.append(f"- **Clinical Guidance:** No contraindications with your diagnosed conditions or active drug interactions were detected. Administer `{e_dose}` scheduled at `{e_time}` strictly as directed.")
+            lines.append("\n---\n")
+
+        lines.append(f"### Inferred Clinical Assessment")
         lines.append(f"- **Primary Suspected Condition:** **{cand_name}** (Knowledge Graph Match Confidence: **{cand_score}**)")
         if top_cand and top_cand.get("matched_symptoms"):
             lines.append(f"- **Correlated Symptoms:** {', '.join(top_cand['matched_symptoms'])}")
         lines.append(f"- **Medical Overview:** {top_cand.get('description', 'Evaluated based on clinical presentation.') if top_cand else 'Evaluated based on clinical presentation.'}\n")
 
-        lines.append(f"### 2. Patient Context & History Verification")
+        lines.append(f"### Patient Context & History Verification")
         lines.append(f"- **Pre-existing Chronic Diseases:** {exist_str}")
         if current_medications:
             lines.append(f"- **Current Active Medications & Regimen:**")
@@ -207,7 +263,7 @@ Provide a comprehensive, empathetic, and medically rigorous consultation summary
             lines.append(f"- **Current Active Medications:** None currently recorded.")
         lines.append("")
 
-        lines.append(f"### 3. Knowledge Graph Safety & Contraindication Cross-Examination")
+        lines.append(f"### Knowledge Graph Safety & Contraindication Cross-Examination")
         if contraindications:
             lines.append(f"⚠️ **Contraindications Blocked by Graph Traversal:**")
             for c in contraindications:
@@ -226,7 +282,7 @@ Provide a comprehensive, empathetic, and medically rigorous consultation summary
             lines.append(f"✅ **No adverse drug-drug interactions detected** with current medication schedule.")
         lines.append("")
 
-        lines.append(f"### 4. Recommended Safe Medication Regimen")
+        lines.append(f"### Recommended Safe Medication Regimen")
         if recommended_medications:
             lines.append(f"The following medications are graph-verified safe for **{patient_name}** considering all pre-existing conditions and drug interactions:\n")
             for r in recommended_medications:
@@ -238,7 +294,7 @@ Provide a comprehensive, empathetic, and medically rigorous consultation summary
         else:
             lines.append("No oral medications indicated; focus on symptomatic hydration, rest, and medical monitoring.\n")
 
-        lines.append(f"### 5. Clinical Guidance & Follow-up")
+        lines.append(f"### Clinical Guidance & Follow-up")
         lines.append(f"- Administer all medications strictly at the designated times (`Morning`, `Noon`, `Night`) and do not exceed the stated daily dosage.")
         lines.append(f"- If symptoms worsen or if warning signs appear (such as severe chest pain, shortness of breath, or persistent high fever > 103°F), seek immediate emergency care.")
         lines.append(f"- *Disclaimer: This Graph RAG decision-support system assists in identifying interconnected clinical relationships and medication safety but does not replace licensed medical diagnosis.*")

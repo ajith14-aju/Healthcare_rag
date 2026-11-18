@@ -24,6 +24,7 @@ class PatientConsultationRequest(BaseModel):
     current_medications: List[MedicationItem] = [] # medications patient is already taking
     new_symptoms: List[str] = [] # newly developed symptoms
     user_query: Optional[str] = None
+    entered_symptom_medication: Optional[MedicationItem] = None # medicine patient is taking/planning to take for new symptom
 
 @router.post("/analyze")
 def analyze_patient_case(
@@ -39,13 +40,22 @@ def analyze_patient_case(
         for m in req.current_medications
     ]
 
+    entered_med_dict = None
+    if req.entered_symptom_medication and req.entered_symptom_medication.name:
+        entered_med_dict = {
+            "name": req.entered_symptom_medication.name,
+            "dosage": req.entered_symptom_medication.dosage,
+            "timing": req.entered_symptom_medication.timing
+        }
+
     # Execute Graph RAG reasoning pipeline
     result = graph_rag_engine.analyze_patient_case(
         patient_name=patient_display_name,
         existing_diseases=req.existing_diseases,
         current_medications=meds_dict_list,
         new_symptoms=req.new_symptoms,
-        user_query=req.user_query
+        user_query=req.user_query,
+        entered_symptom_medication=entered_med_dict
     )
 
     # Persist consultation if user_id is provided

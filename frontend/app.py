@@ -99,7 +99,8 @@ else:
                         existing_diseases=form_data["existing_diseases"],
                         current_medications=form_data["current_medications"],
                         new_symptoms=form_data["new_symptoms"],
-                        user_query=form_data["user_query"]
+                        user_query=form_data["user_query"],
+                        entered_symptom_medication=form_data.get("entered_symptom_medication")
                     )
                     st.session_state["last_analysis_result"] = result
 

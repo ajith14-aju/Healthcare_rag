@@ -27,7 +27,8 @@ class HealthcareGraphRAGEngine:
         existing_diseases: List[str],
         current_medications: List[Dict[str, str]], # [{name, dosage, timing}]
         new_symptoms: List[str],
-        user_query: Optional[str] = None
+        user_query: Optional[str] = None,
+        entered_symptom_medication: Optional[Dict[str, str]] = None # {"name", "dosage", "timing"}
     ) -> Dict[str, Any]:
         """
         Executes complete Graph RAG pipeline:
@@ -36,6 +37,7 @@ class HealthcareGraphRAGEngine:
         - Check contraindications against existing diseases
         - Check drug interactions against current medications
         - Filter safe medications with dosage and timing (Morning/Noon/Night)
+        - Evaluate user-entered symptom medication: determine if risk or safe; if risk, suggest best alternative
         - Retrieve vector monograph passages
         - Synthesize AI clinical report
         - Generate interactive graph data and HTML visualizer
@@ -92,11 +94,22 @@ class HealthcareGraphRAGEngine:
                         "instructions": med.get("instructions", "Follow physician guidance")
                     })
 
-        # 3. Vector DB: Retrieve semantic context chunks
+        # 3. Evaluate User-Entered Symptom Medication (Check Risk & Find Best Alternative)
+        entered_med_eval = None
+        if entered_symptom_medication and entered_symptom_medication.get("name"):
+            entered_med_eval = self.kg.evaluate_entered_symptom_medication(
+                entered_med=entered_symptom_medication,
+                existing_diseases=clean_existing_diseases,
+                current_medications=curr_med_names,
+                candidate_diseases=candidate_diseases,
+                safe_recommendations=safe_recommendations
+            )
+
+        # 4. Vector DB: Retrieve semantic context chunks
         query_context = f"{' '.join(clean_symptoms)} {' '.join(clean_existing_diseases)} {user_query or ''}"
         vector_chunks = self.vector_db.search(query_context, top_k=3)
 
-        # 4. Construct Patient-Specific Knowledge Graph
+        # 5. Construct Patient-Specific Knowledge Graph
         patient_graph_data = self.kg.build_patient_graph(
             patient_name=patient_name,
             existing_diseases=clean_existing_diseases,
@@ -105,17 +118,18 @@ class HealthcareGraphRAGEngine:
             candidate_diseases=candidate_diseases,
             recommended_medications=safe_recommendations,
             flagged_contraindications=flagged_contraindications,
-            flagged_interactions=flagged_interactions
+            flagged_interactions=flagged_interactions,
+            entered_med_eval=entered_med_eval
         )
 
-        # 5. Generate interactive HTML graph visualization
+        # 6. Generate interactive HTML graph visualization
         graph_html = generate_interactive_graph_html(
             graph_data=patient_graph_data,
             height="580px",
             title=f"Graph RAG Clinical Reasoning for {patient_name}"
         )
 
-        # 6. LLM Clinical Judgment
+        # 7. LLM Clinical Judgment
         ai_report = self.llm.generate_clinical_judgment(
             patient_name=patient_name,
             existing_diseases=clean_existing_diseases,
@@ -125,7 +139,8 @@ class HealthcareGraphRAGEngine:
             recommended_medications=safe_recommendations,
             contraindications=flagged_contraindications,
             drug_interactions=flagged_interactions,
-            vector_context=vector_chunks
+            vector_context=vector_chunks,
+            entered_med_evaluation=entered_med_eval
         )
 
         return {
@@ -133,6 +148,7 @@ class HealthcareGraphRAGEngine:
             "existing_diseases": clean_existing_diseases,
             "current_medications": current_medications,
             "symptoms_reported": clean_symptoms,
+            "entered_med_evaluation": entered_med_eval,
             "candidate_diseases": candidate_diseases,
             "recommended_medications": safe_recommendations,
             "contraindications": flagged_contraindications,
