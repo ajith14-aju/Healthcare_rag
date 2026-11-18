@@ -113,3 +113,15 @@ def get_graph_status():
         "contraindications_count": len(knowledge_graph.raw_data.get("contraindications", [])),
         "drug_interactions_count": len(knowledge_graph.raw_data.get("drug_interactions", []))
     }
+
+class TextExtractionRequest(BaseModel):
+    clinical_text: str
+
+@router.post("/extract")
+def extract_entities_from_records(req: TextExtractionRequest):
+    """
+    Objective 3: Automatically extracts symptoms, diseases, medications (dosage & timing),
+    and relationships from unstructured patient records and clinical reference documents.
+    """
+    from backend.graph.entity_extractor import clinical_entity_extractor
+    return clinical_entity_extractor.extract_from_clinical_text(req.clinical_text)

@@ -74,8 +74,9 @@ if not st.session_state.get("user"):
 else:
     user = st.session_state["user"]
     
-    app_tab1, app_tab2, app_tab3, app_tab4 = st.tabs([
+    app_tab1, app_tab_extract, app_tab2, app_tab3, app_tab4 = st.tabs([
         "🩺 New Clinical Consultation",
+        "📄 Auto-Extract from Clinical Documents",
         "🕸️ Explore Master Knowledge Graph",
         "🕒 Consultation History",
         "ℹ️ System Architecture & Workflow"
@@ -145,6 +146,62 @@ else:
 
             with view_tab_report:
                 render_clinical_report_view(res)
+
+    # ---------------------------------------------------------
+    # TAB: AUTOMATED CLINICAL ENTITY & RELATIONSHIP EXTRACTOR (OBJECTIVE 3)
+    # ---------------------------------------------------------
+    with app_tab_extract:
+        st.subheader("📄 Automated Medical Entity & Relationship Extractor (Objective 3)")
+        st.markdown(
+            "Paste raw unstructured clinical text, patient electronic health records (EHR), or medical reference monographs. "
+            "The system automatically parses and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**."
+        )
+
+        sample_clinical_text = (
+            "Patient is a 58-year-old male with long-standing Hypertension and Type 2 Diabetes. "
+            "He has been regularly managed on Lisinopril 10 mg morning and Metformin 500 mg morning and night. "
+            "Patient presents today with acute Joint Pain, knee swelling, and high fever for 2 days. "
+            "He was planning to take Ibuprofen 400 mg at noon for pain relief."
+        )
+
+        clinical_input = st.text_area(
+            "Enter Unstructured Clinical Record or Reference Document Text:",
+            value=st.session_state.get("sample_ehr_input", sample_clinical_text),
+            height=130
+        )
+
+        if st.button("⚡ Extract Entities & Relationships Automatically", use_container_width=True):
+            from backend.graph.entity_extractor import clinical_entity_extractor
+            extracted = clinical_entity_extractor.extract_from_clinical_text(clinical_input)
+            st.session_state["extracted_result"] = extracted
+            st.success(f"Extracted {extracted['entity_counts']['diseases_count']} Diseases, {extracted['entity_counts']['symptoms_count']} Symptoms, {extracted['entity_counts']['medications_count']} Medications, and {extracted['entity_counts']['relationships_count']} Relationships!")
+
+        if "extracted_result" in st.session_state:
+            ext = st.session_state["extracted_result"]
+            c_d, c_s, c_m = st.columns(3)
+            with c_d:
+                st.markdown("#### 🏥 Extracted Diseases")
+                for d in ext["extracted_entities"]["diseases"]:
+                    st.markdown(f"- **{d}**")
+            with c_s:
+                st.markdown("#### ⚠️ Extracted Symptoms")
+                for s in ext["extracted_entities"]["symptoms"]:
+                    st.markdown(f"- **{s}**")
+            with c_m:
+                st.markdown("#### 💊 Extracted Medications")
+                for m in ext["extracted_entities"]["medications"]:
+                    st.markdown(f"- **{m['name']}** (`{m['dosage']}` at `{m['timing']}`)")
+
+            st.markdown("#### 🔗 Extracted Relational Links")
+            st.dataframe(ext["extracted_relationships"], use_container_width=True)
+
+            if st.button("📥 Apply Extracted Data to Patient Intake"):
+                st.session_state["has_prior_disease"] = "Yes" if ext["extracted_entities"]["diseases"] else "No"
+                st.session_state["selected_diseases"] = ext["extracted_entities"]["diseases"]
+                st.session_state["current_meds_list"] = [
+                    m for m in ext["extracted_entities"]["medications"] if m["name"].lower() not in ["ibuprofen", "aspirin", "naproxen"]
+                ]
+                st.success("Extracted patient context applied to consultation! Switch to '🩺 New Clinical Consultation' tab to view or analyze.")
 
     # ---------------------------------------------------------
     # TAB 2: MASTER KNOWLEDGE GRAPH EXPLORER
