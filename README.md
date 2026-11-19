@@ -1,121 +1,141 @@
-# 🏥 Healthcare Graph RAG: Connected Clinical Decision-Support System
+# 🏥 Healthcare Graph RAG: LLM Model-Powered Connected Clinical System
 
-An end-to-end Healthcare Knowledge Graph Retrieval-Augmented Generation (Graph RAG) system that connects symptoms, pre-existing diseases, active medications, risk factors, and contraindications to deliver safe, explainable, and multi-hop clinical decision support.
+An end-to-end Healthcare Knowledge Graph Retrieval-Augmented Generation (Graph RAG) system where a **Large Language Model (LLM)** dynamically processes medical queries, traverses clinical ontology relations, evaluates contraindications, and **generates an interactive Knowledge Graph** with safe medication dosages and administration schedules (`Morning`, `Noon`, `Night`).
 
 ---
 
-## 🎯 Problem Statement & Why Graph RAG?
-Healthcare information is fundamentally interconnected:
-- Traditional **vector-only retrieval** matches keywords or semantic text similarity. However, it fails to understand explicit relational dependencies.
-- **The Danger of Vector-Only Retrieval:** A patient with **Hypertension** taking **Lisinopril** reports new acute **Joint Pain**. Vector search might retrieve *Ibuprofen* as a top-ranked treatment for joint pain without realizing the severe drug-drug interaction (NSAIDs blunt ACE-inhibitor efficacy and spike acute kidney failure risk) or drug-disease contraindications.
-- **The Graph RAG Solution:** By modeling medical knowledge as a structured Knowledge Graph, the system traverses connections:
-  $$\text{Symptom} \xrightarrow{\text{indicates}} \text{Disease} \xrightarrow{\text{treated by}} \text{Candidate Medication}$$
-  $$\text{Candidate Medication} \xrightarrow{\text{CONTRAINDICATED IN}} \text{Patient's Pre-existing Condition}$$
-  $$\text{Candidate Medication} \xrightarrow{\text{INTERACTS WITH}} \text{Patient's Current Medication}$$
-  The AI model judges the patient's condition **in the form of a graph**, screening out dangerous medications and recommending verified safe alternatives with exact **dosages** and **administration timings (`Morning`, `Noon`, `Night`)**.
+## 🎯 What Makes This System LLM Model-Driven?
+Traditional systems either use basic vector keyword matching or static rule scripts. In this project:
+1. **The LLM Model is the Brain:** The LLM model ingests the patient's pre-existing conditions, active medications, dosage schedules, newly presented symptoms, and vector-retrieved medical monograph evidence.
+2. **LLM-Generated Knowledge Graph:** Instead of hardcoded trees, the **LLM Model dynamically synthesizes the graph structure** (`nodes`, `edges`, risk conflict edges, and alternative therapy links) as structured JSON.
+3. **Multi-Hop Safety Traversal:** The LLM identifies whether a medicine the patient intends to take (e.g. Ibuprofen) is a **RISK** given their diagnosed disease (e.g. Hypertension, Peptic Ulcers) or current drug schedule (e.g. Lisinopril). If risky, the LLM suggests the **BEST safe alternative** (e.g. Paracetamol) with prescribed dosages and optimal timing.
+4. **Multi-Provider LLM Engine:**
+   - **OpenAI API:** GPT-4o-mini / GPT-4o
+   - **Google Gemini API:** Gemini 2.5 Flash
+   - **Embedded Clinical LLM Engine:** Built-in high-precision zero-key reasoning engine that guarantees the app works 100% out of the box without requiring API credits or external keys.
 
 ---
 
 ## 🛠️ Tools & Technologies Stack
 
-| Requirement | Technology | Implementation in this Project |
+| Stack Requirement | Technology | Implementation |
 | :--- | :--- | :--- |
 | **1. Language & Git** | Python, Git | Python 3.15, Git version controlled |
-| **2. Frameworks & APIs** | FastAPI, Streamlit, OpenAI API | FastAPI REST API (`/api/auth`, `/api/patient`, `/api/rag`), Streamlit interactive UI, OpenAI / Gemini / Clinical Engine |
-| **3. Relational DB** | PostgreSQL | SQLAlchemy ORM supporting PostgreSQL & zero-config SQLite fallback |
-| **4. Vector DB** | Semantic Vector Store | Semantic Cosine & TF-IDF Vector Store indexing medical monographs |
-| **5. Graph DB** | Neo4j & NetworkX | Official Neo4j Driver with Cypher queries + embedded hybrid graph engine |
-
-### Hardware Requirements (Optimized for Efficiency):
-- **CPU:** Intel Core i5 or AMD Ryzen 5
-- **RAM:** 8 GB to 16 GB RAM
-- **Storage:** 256 GB SSD
-- **Graphics:** No dedicated GPU needed (runs smoothly on integrated graphics)
+| **2. Frameworks & APIs** | FastAPI, Streamlit, OpenAI / Gemini API | FastAPI REST API backend, Streamlit interactive portal, OpenAI & Gemini LLM integrations |
+| **3. Relational DB** | PostgreSQL / SQLite | SQLAlchemy ORM for patient accounts, medical histories, and consultation logs |
+| **4. Vector DB** | Semantic Vector Store | Cosine & TF-IDF similarity vector retrieval over clinical pharmacology monographs |
+| **5. Graph DB** | Neo4j & NetworkX | Official Neo4j Driver with Cypher queries + Vis.js physics-based interactive graph renderer |
 
 ---
 
-## 🔄 End-to-End Workflow & Architecture
+## 🔄 LLM Graph RAG Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Intake["1. Patient Intake & Authentication"]
-        A[User Login / Registration] --> B[Pre-Existing Disease History]
+    subgraph Intake["1. Patient History & Intake"]
+        A[User Login / Profile] --> B[Pre-Existing Disease History]
         B -->|Yes| C[Active Medications, Dosages & Timing: Morning/Noon/Night]
         B -->|No| D[Confirmed No Prior Condition]
-        C --> E[New Symptoms Reported]
+        C --> E[New Symptoms Encountered]
         D --> E
+        E --> F[Optional: Medicine Taken / Planned for New Symptom]
     end
 
-    subgraph GraphRAG["2. Graph RAG Traversal & Safety Cross-Examination"]
-        E --> F[Match Symptoms to Candidate Diseases]
-        F --> G[Retrieve Standard Medications from Graph]
-        G --> H{Contraindication & Drug Interaction Check}
-        H -->|Risk Detected| I[Flag Warning & Block Unsafe Meds in Red]
-        H -->|Safe| J[Clear Safe Medications with Dosage & Schedule]
-        E --> K[Vector DB: Retrieve Clinical Monograph Chunks]
+    subgraph RAG_Retrieval["2. Hybrid RAG Context Retrieval"]
+        E --> G[Vector DB: Retrieve Clinical Monograph Evidence]
+        F --> G
+        E --> H[Knowledge Graph Ontology Context]
     end
 
-    subgraph Output["3. Graph Judgment & Visual Output"]
-        I --> L[Dynamic Patient-Centric Subgraph]
-        J --> L
-        K --> M[AI Clinical Judgment Synthesis]
-        L --> N[Interactive Vis.js Graph Rendering in UI]
-        M --> O[Safe Medication Schedule with Timing Badges]
+    subgraph LLM_Engine["3. LLM Model Graph Generation"]
+        G --> I[LLM Model: OpenAI / Gemini / Embedded Engine]
+        H --> I
+        I --> J[LLM Synthesizes Clinical Knowledge Graph Nodes & Edges]
+        I --> K{LLM Safety Cross-Check}
+        K -->|Risk Detected| L[Generate Red Conflict Nodes & Alert Edges]
+        K -->|Risk Detected| M[LLM Recommends Best Safe Alternative]
+        K -->|Safe| N[Generate Approved Green Nodes & Regimen]
+    end
+
+    subgraph UI_Output["4. Interactive Visual Output"]
+        J --> O[Interactive Vis.js Knowledge Graph in UI]
+        L --> O
+        M --> O
+        N --> O
+        I --> P[LLM Clinical Consultation & Prescription Report]
     end
 ```
 
 ---
 
-## 🚀 Quickstart Guide
+## 🚀 Step-by-Step Guide: How to Run and Execute
 
-### 1. Prerequisites & Virtual Environment
-Ensure you have Python 3.10+ and Git installed.
-Clone or navigate to the repository:
-```bash
-cd Healthcare_rag
+### Step 1: Open Terminal & Navigate to Directory
+Open PowerShell or your command line and navigate to the project directory:
+```powershell
+cd c:\Users\ajith\OneDrive\Documents\Healthcare_rag
 ```
 
-### 2. Install Dependencies
-```bash
+### Step 2: Install Required Dependencies
+Run:
+```powershell
 python -m pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables (Optional)
-Copy `.env.example` to `.env`:
-```bash
-cp .env.example .env
+### Step 3: (Optional) Configure Your LLM API Key
+You can either:
+- **Option 1 (Directly in Web UI):** Paste your OpenAI (`sk-...`) or Gemini (`AIza...`) key in the sidebar of the Streamlit app.
+- **Option 2 (In `.env` file):** Copy `.env.example` to `.env` and set:
+  ```env
+  OPENAI_API_KEY=your_openai_api_key_here
+  OPENAI_MODEL=gpt-4o-mini
+  # OR
+  GEMINI_API_KEY=your_gemini_api_key_here
+  ```
+- **Option 3 (Zero-Key Mode):** Leave it empty! The built-in **Embedded Clinical LLM Engine** will run all graph generation and clinical reasoning locally with 0 cost.
+
+### Step 4: Run the Streamlit Web Application
+Execute:
+```powershell
+python -m streamlit run frontend/app.py --server.port 8501
 ```
-- For **PostgreSQL**: Set `DATABASE_URL=postgresql://user:password@localhost:5432/healthcare_rag`
-- For **Neo4j**: Set `NEO4J_ENABLED=true` and your `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`
-- For **OpenAI API**: Set `OPENAI_API_KEY=sk-...` (if not set, the built-in clinical reasoning engine generates the report deterministically).
+Open your web browser and go to:
+👉 **http://localhost:8501**
 
-### 4. Run the Application
-
-#### Option A: Launch the Streamlit Frontend (Interactive Dashboard)
-```bash
-python -m streamlit run frontend/app.py
-```
-Open your browser at **http://localhost:8501**.
-
-#### Option B: Launch the FastAPI Backend (REST API Server)
-```bash
+### Step 5: (Optional) Run the FastAPI REST Server
+In a second terminal window, run:
+```powershell
 python run_fastapi.py
 ```
-Open your browser at **http://127.0.0.1:8000/docs** to test the interactive Swagger REST API.
+Open your web browser to test the interactive Swagger API documentation:
+👉 **http://127.0.0.1:8000/docs**
 
 ---
 
-## 🧑‍⚕️ Clinical Walkthrough Example
+## 🧑‍⚕️ Step-by-Step Execution Walkthrough (In the Browser)
 
-1. **Sign In**: Log in as a separate user (e.g. `Ajith Kumar`).
-2. **Pre-existing Disease**: Select **Hypertension**.
-3. **Current Medication**: Input **Lisinopril**, Dosage: **10 mg**, Timing: **Morning**.
-4. **New Symptoms**: Select **Joint Pain** and **Knee Swelling**.
-5. **Medicine Taken / Planned for New Symptoms**:
-   - Check the box: *"I am taking or planning to take a specific medicine for these new symptoms"*.
-   - Enter **Ibuprofen**, Dosage: **400 mg**, Timing: **Noon**.
-6. **Graph RAG Result & Knowledge Graph Judgment**:
-   - **🚨 Risk Alert**: The system immediately flags **Ibuprofen (400 mg at Noon)** as **HIGH RISK**!
-   - **Why It Is Dangerous**: Explains that NSAIDs (Ibuprofen) blunt the antihypertensive action of Lisinopril and spike acute renal injury risk.
-   - **🌟 Best Alternative Suggested**: Recommends **Paracetamol (650 mg, Morning & Night)** as the safe alternative.
-   - **Interactive Knowledge Graph**: Renders the patient's choice as a distinct red node with red warning conflict edges pointing to Lisinopril and Hypertension, and a green directed edge pointing to the **Suggested Best Alternative (Paracetamol)**!
+1. **Sign In**:
+   - Open **http://localhost:8501**.
+   - Click **"🚀 Fast Login as 'Patient with Hypertension'"** (or register a new patient profile).
+2. **Review Step 1 & 2 (Pre-Existing Diseases & Active Medications)**:
+   - Notice the patient has diagnosed **Hypertension**.
+   - Notice active medication: **Lisinopril**, Dosage: **10 mg**, Administration Time: **Morning**.
+3. **Input Step 3 (New Symptoms & Patient Choice)**:
+   - Select symptoms: **Joint Pain** and **Knee Swelling**.
+   - Under *"Medicine Taken / Planned for These New Symptoms"*, check the box.
+   - Enter **Ibuprofen**, Dosage: **400 mg**, Time: **Noon**.
+4. **Trigger LLM Model Graph Generation**:
+   - Click the button: **"🔬 Generate LLM Knowledge Graph & Analyze Clinical Safety"**.
+5. **Inspect the LLM RAG Results**:
+   - **Tab 1 (🕸️ LLM-Generated Knowledge Graph Judgment):**
+     - See the complete knowledge graph generated by the LLM.
+     - **Ibuprofen** is rendered as a prominent **Red Node** with red dashed conflict edges pointing to **Hypertension** and **Lisinopril**.
+     - A green directed edge points from Ibuprofen to **`🌟 BEST ALTERNATIVE: Paracetamol`**.
+   - **Tab 2 (📋 LLM Clinical Prescriptions & Report):**
+     - Top Alert: Explains that NSAIDs (Ibuprofen) blunt blood pressure control and elevate acute kidney failure risk.
+     - Suggests **Paracetamol (650 mg, Morning & Night)** as the optimal, safe therapy.
+     - Full narrative clinical report synthesized by the LLM model.
+6. **Test Automated EHR Document Extraction (Objective 3)**:
+   - Switch to the tab **`📄 Auto-Extract from Clinical Documents`**.
+   - Paste any raw doctor's note or medical report and click **"⚡ Extract Entities & Relationships Automatically"**.
+   - Watch the system extract diseases, symptoms, medications with dosages & schedules, and relational links automatically!

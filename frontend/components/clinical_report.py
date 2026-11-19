@@ -13,7 +13,7 @@ def render_clinical_report_view(result: Dict[str, Any]):
     vector_context = result.get("vector_context", [])
     ai_report = result.get("ai_report", "")
 
-    st.markdown("### 📋 AI Model Clinical Judgment & Prescription Schedule")
+    st.markdown("### 📋 LLM Model Clinical Judgment & Prescription Schedule")
 
     # -------------------------------------------------------------
     # 0. PATIENT-ENTERED SYMPTOM MEDICINE RISK EVALUATION
@@ -176,10 +176,10 @@ def render_clinical_report_view(result: Dict[str, Any]):
         st.warning("No standard medications met safe clearance criteria. Please consult a licensed clinician for individualized therapy.")
 
     # -------------------------------------------------------------
-    # FULL AI CONSULTATION REPORT
+    # FULL LLM CONSULTATION REPORT
     # -------------------------------------------------------------
     st.markdown("---")
-    st.markdown("#### 🤖 Full AI Clinical Consultation Report")
+    st.markdown("#### 🧠 Full LLM Clinical Consultation Report")
     st.markdown(ai_report)
 
     # -------------------------------------------------------------

@@ -196,12 +196,12 @@ def render_patient_intake_form() -> Dict[str, Any]:
 
     st.markdown("<br>", unsafe_allow_html=True)
     user_query = st.text_input(
-        "Any specific question or concern for the AI Doctor?",
+        "Any specific question or concern for the LLM Clinical Specialist?",
         placeholder="e.g., Can I take Ibuprofen for this joint pain given my blood pressure medication?"
     )
 
     st.markdown("<br>", unsafe_allow_html=True)
-    analyze_clicked = st.button("🔬 Generate Knowledge Graph & Analyze Clinical Safety", use_container_width=True)
+    analyze_clicked = st.button("🔬 Generate LLM Knowledge Graph & Analyze Clinical Safety", use_container_width=True)
 
     return {
         "analyze_clicked": analyze_clicked,

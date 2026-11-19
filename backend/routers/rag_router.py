@@ -25,6 +25,8 @@ class PatientConsultationRequest(BaseModel):
     new_symptoms: List[str] = [] # newly developed symptoms
     user_query: Optional[str] = None
     entered_symptom_medication: Optional[MedicationItem] = None # medicine patient is taking/planning to take for new symptom
+    custom_api_key: Optional[str] = None # optional OpenAI / Gemini API key
+    llm_provider: Optional[str] = "auto" # "auto", "openai", "gemini", or "local"
 
 @router.post("/analyze")
 def analyze_patient_case(
@@ -48,14 +50,16 @@ def analyze_patient_case(
             "timing": req.entered_symptom_medication.timing
         }
 
-    # Execute Graph RAG reasoning pipeline
+    # Execute LLM-driven Graph RAG reasoning pipeline
     result = graph_rag_engine.analyze_patient_case(
         patient_name=patient_display_name,
         existing_diseases=req.existing_diseases,
         current_medications=meds_dict_list,
         new_symptoms=req.new_symptoms,
         user_query=req.user_query,
-        entered_symptom_medication=entered_med_dict
+        entered_symptom_medication=entered_med_dict,
+        custom_api_key=req.custom_api_key,
+        llm_provider=req.llm_provider or "auto"
     )
 
     # Persist consultation if user_id is provided
