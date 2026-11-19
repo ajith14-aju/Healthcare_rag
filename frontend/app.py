@@ -1,8 +1,15 @@
-import streamlit as st
-import json
+import sys
 from pathlib import Path
 
-# Streamlit Page Setup
+# Ensure project root is in sys.path so imports resolve regardless of current working directory
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import json
+import streamlit as st
+
+# Streamlit Page Setup - MUST BE THE FIRST STREAMLIT INVOCATION
 st.set_page_config(
     page_title="Healthcare Graph RAG | Knowledge Graph Retrieval",
     page_icon="🏥",
@@ -19,7 +26,6 @@ from frontend.components.history_view import render_history_view
 from backend.rag.graph_rag_engine import graph_rag_engine
 from backend.graph.knowledge_graph import knowledge_graph
 from backend.graph.visualizer import generate_interactive_graph_html
-from backend.graph.neo4j_client import neo4j_client
 from backend.database.session import init_db
 
 # Initialize database
@@ -135,21 +141,21 @@ else:
                     from backend.database.models import ConsultationHistory
                     db = SessionLocal()
                     try:
-                        inferred_str = ", ".join([c["disease"] for c in result["candidate_diseases"]])
-                        rec_meds_str = ", ".join([f"{m['name']} ({m['dosage']}, {m['timing']})" for m in result["recommended_medications"]])
-                        contra_str = "; ".join([f"{c['medication']} x {c['disease']}" for c in result["contraindications"]])
-                        inter_str = "; ".join([f"{i['candidate_drug']} x {i['interacting_drug']}" for i in result["drug_interactions"]])
+                        inferred_str = ", ".join([str(c.get("disease", c.get("name", "Condition"))) for c in result.get("candidate_diseases", [])])
+                        rec_meds_str = ", ".join([f"{m.get('name', 'Medication')} ({m.get('dosage', 'Standard dose')}, {m.get('timing', 'As directed')})" for m in result.get("recommended_medications", [])])
+                        contra_str = "; ".join([f"{c.get('medication', 'Med')} x {c.get('disease', 'Condition')}" for c in result.get("contraindications", [])])
+                        inter_str = "; ".join([f"{i.get('candidate_drug', 'Drug1')} x {i.get('interacting_drug', 'Drug2')}" for i in result.get("drug_interactions", [])])
                         all_warnings = f"Contraindications: {contra_str} | Interactions: {inter_str}"
 
                         consult = ConsultationHistory(
-                            user_id=user["id"],
-                            symptoms_reported=", ".join(form_data["new_symptoms"]),
-                            query_text=form_data["user_query"] or "Symptom and medication analysis",
+                            user_id=user.get("id"),
+                            symptoms_reported=", ".join(form_data.get("new_symptoms", [])),
+                            query_text=form_data.get("user_query") or "Symptom and medication analysis",
                             inferred_conditions=inferred_str,
                             recommended_medications=rec_meds_str,
                             contraindications_detected=all_warnings,
-                            graph_json=json.dumps(result["graph_data"]),
-                            ai_report=result["ai_report"]
+                            graph_json=json.dumps(result.get("graph_data", {})),
+                            ai_report=result.get("ai_report", "")
                         )
                         db.add(consult)
                         db.commit()
@@ -225,7 +231,7 @@ else:
                 st.session_state["has_prior_disease"] = "Yes" if ext["extracted_entities"]["diseases"] else "No"
                 st.session_state["selected_diseases"] = ext["extracted_entities"]["diseases"]
                 st.session_state["current_meds_list"] = [
-                    m for m in ext["extracted_entities"]["medications"] if m["name"].lower() not in ["ibuprofen", "aspirin", "naproxen"]
+                    m for m in ext["extracted_entities"]["medications"] if m.get("name", "").lower() not in ["ibuprofen", "aspirin", "naproxen"]
                 ]
                 st.success("Extracted patient context applied to consultation! Switch to '🩺 New Clinical Consultation' tab to view or analyze.")
 
@@ -269,7 +275,7 @@ else:
     # TAB 3: CONSULTATION HISTORY
     # ---------------------------------------------------------
     with app_tab3:
-        render_history_view(user["id"])
+        render_history_view(user.get("id"))
 
     # ---------------------------------------------------------
     # TAB 4: SYSTEM ARCHITECTURE
@@ -324,3 +330,10 @@ else:
                 - **Vis.js**: Interactive physics network visualizer
                 """
             )
+
+# Support direct execution via `python frontend/app.py`
+if __name__ == "__main__":
+    if not st.runtime.exists():
+        import streamlit.web.cli as stcli
+        sys.argv = ["streamlit", "run", str(Path(__file__).resolve()), "--server.port=8501"]
+        sys.exit(stcli.main())
