@@ -55,11 +55,6 @@ with st.sidebar:
         st.info("👋 Please Sign In or Register to access personalized consultations and medical graph history.")
 
     st.markdown("---")
-    st.markdown("### 🛠️ Technology Stack Status")
-    neo_status = "🟢 Neo4j Connected" if neo4j_client.is_connected else "🔵 Hybrid Embedded Graph"
-    st.markdown(f"- **Language & Git:** Python 3.15 + Git\n- **Frameworks:** FastAPI + Streamlit\n- **Relational DB:** PostgreSQL / SQLite (Active)\n- **Vector DB:** Semantic Cosine Index (Active)\n- **Graph DB:** {neo_status}\n- **LLM Model:** OpenAI GPT / Gemini / Clinical LLM Engine")
-
-    st.markdown("---")
     st.markdown("### 🧠 LLM Model Settings")
     llm_provider_choice = st.selectbox(
         "Select LLM Reasoning Engine:",
