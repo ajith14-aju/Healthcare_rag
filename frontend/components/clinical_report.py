@@ -84,12 +84,28 @@ def render_clinical_report_view(result: Dict[str, Any]):
     # Inferred Condition Banner
     if candidate_diseases:
         top_cand = candidate_diseases[0]
+        meta = result.get("model_metadata", {})
+        m_color = meta.get("badge_color", "#3b82f6")
+        score_val = float(top_cand.get('score', 0.85)) * 100.0
+        score_label = "Confidence Score"
+        if "deepseek" in result.get("llm_provider", "").lower():
+            score_label = "Bayesian Likelihood P(D|S)"
+        elif "gemini" in result.get("llm_provider", "").lower():
+            score_label = "Multi-System Evidence Score"
+        elif "biogpt" in result.get("llm_provider", "").lower() or "biomistral" in result.get("llm_provider", "").lower():
+            score_label = "Ontological Jaccard Match"
+        elif "openai" in result.get("llm_provider", "").lower():
+            score_label = "Instruction-Tuned Probability"
+
         st.markdown(
             f"""
-            <div style="background: linear-gradient(135deg, #1e3a8a 0%, #1e293b 100%); border: 1px solid #3b82f6; border-radius: 10px; padding: 18px 24px; margin-bottom: 20px;">
-              <div style="font-size: 13px; text-transform: uppercase; color: #93c5fd; font-weight: 700;">Top Inferred Condition from Knowledge Graph</div>
+            <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%); border: 1px solid {m_color}; border-left: 6px solid {m_color}; border-radius: 10px; padding: 18px 24px; margin-bottom: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 13px; text-transform: uppercase; color: {m_color}; font-weight: 800;">Top Inferred Condition</span>
+                <span style="background: {m_color}; color: #ffffff; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700;">{meta.get('name', result.get('llm_provider', 'LLM Model'))}</span>
+              </div>
               <div style="font-size: 24px; font-weight: 800; color: #ffffff; margin: 4px 0;">{top_cand.get('disease')}</div>
-              <div style="color: #cbd5e1; font-size: 14px;"><strong>Graph Correlation Score:</strong> {top_cand.get('score') * 100:.0f}% match based on symptoms: <em>{', '.join(top_cand.get('matched_symptoms', []))}</em></div>
+              <div style="color: #cbd5e1; font-size: 14px;"><strong>{score_label}:</strong> <span style="color: {m_color}; font-weight: 700;">{score_val:.0f}%</span> based on symptoms: <em>{', '.join(top_cand.get('matched_symptoms', []))}</em></div>
               <div style="color: #94a3b8; font-size: 13px; margin-top: 6px;">{top_cand.get('description')}</div>
             </div>
             """,

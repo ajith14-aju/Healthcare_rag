@@ -101,6 +101,7 @@ class HealthcareGraphRAGEngine:
             "ai_report": llm_output.get("llm_report", ""),
             "llm_report": llm_output.get("llm_report", ""),
             "llm_provider": llm_output.get("llm_provider"),
+            "model_metadata": llm_output.get("model_metadata", {}),
             "graph_data": patient_graph_data,
             "graph_html": graph_html
         }

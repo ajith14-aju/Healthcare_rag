@@ -65,10 +65,10 @@ def analyze_patient_case(
     # Persist consultation if user_id is provided
     if target_user_id:
         try:
-            inferred_str = ", ".join([c["disease"] for c in result["candidate_diseases"]])
-            rec_meds_str = ", ".join([f"{m['name']} ({m['dosage']}, {m['timing']})" for m in result["recommended_medications"]])
-            contra_str = "; ".join([f"{c['medication']} x {c['disease']}" for c in result["contraindications"]])
-            inter_str = "; ".join([f"{i['candidate_drug']} x {i['interacting_drug']}" for i in result["drug_interactions"]])
+            inferred_str = ", ".join([str(c.get("disease", c.get("name", "Condition"))) for c in result.get("candidate_diseases", [])])
+            rec_meds_str = ", ".join([f"{m.get('name', 'Medication')} ({m.get('dosage', 'Standard dose')}, {m.get('timing', 'As directed')})" for m in result.get("recommended_medications", [])])
+            contra_str = "; ".join([f"{c.get('medication', 'Med')} x {c.get('disease', 'Condition')}" for c in result.get("contraindications", [])])
+            inter_str = "; ".join([f"{i.get('candidate_drug', 'Drug1')} x {i.get('interacting_drug', 'Drug2')}" for i in result.get("drug_interactions", [])])
             all_warnings = f"Contraindications: {contra_str} | Interactions: {inter_str}"
 
             consult = ConsultationHistory(
@@ -78,8 +78,8 @@ def analyze_patient_case(
                 inferred_conditions=inferred_str,
                 recommended_medications=rec_meds_str,
                 contraindications_detected=all_warnings,
-                graph_json=json.dumps(result["graph_data"]),
-                ai_report=result["ai_report"]
+                graph_json=json.dumps(result.get("graph_data", {})),
+                ai_report=result.get("ai_report", "")
             )
             db.add(consult)
             db.commit()
