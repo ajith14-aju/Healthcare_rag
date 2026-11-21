@@ -3,8 +3,8 @@ from typing import Dict, Any
 
 def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "600px", title: str = "Healthcare Graph RAG Clinical Reasoning") -> str:
     """
-    Renders the patient-centric knowledge graph into a modern, interactive,
-    physics-enabled Vis.js visualizer with legend and node inspection.
+    Renders the patient-centric knowledge graph into a clean, structured,
+    anti-overlap Vis.js network visualizer strictly aligned with the Graph Entity Legend.
     """
     nodes = graph_data.get("nodes", [])
     edges = graph_data.get("edges", [])
@@ -38,14 +38,15 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
       position: absolute;
       top: 15px;
       left: 15px;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(8px);
       padding: 12px 18px;
       border-radius: 10px;
       border: 1px solid #334155;
       font-size: 12px;
       z-index: 1000;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      max-width: 260px;
     }}
     .legend-title {{
       font-weight: 700;
@@ -66,6 +67,7 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
       border-radius: 3px;
       margin-right: 8px;
       display: inline-block;
+      flex-shrink: 0;
     }}
     .info-tooltip {{
       position: absolute;
@@ -98,9 +100,9 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
 
   <div class="info-tooltip">
     <strong style="color:#f8fafc;">💡 Interactive Navigation:</strong><br>
-    • Drag to navigate | Scroll to zoom in/out<br>
-    • Hover over nodes/edges for clinical insights<br>
-    • Click & drag nodes to reorganize layout
+    • Drag to pan | Scroll to zoom in/out<br>
+    • Hover over nodes/edges for clinical details<br>
+    • Drag any node to reposition freely
   </div>
 
   <div id="mynetwork"></div>
@@ -117,44 +119,71 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
 
     const options = {{
       nodes: {{
+        shape: 'box',
+        margin: 12,
+        widthConstraint: {{
+          minimum: 110,
+          maximum: 180
+        }},
         font: {{
           color: '#ffffff',
-          size: 14,
-          face: 'system-ui, sans-serif'
+          size: 13,
+          face: 'system-ui, -apple-system, sans-serif',
+          multi: true
         }},
         borderWidth: 2,
         shadow: {{
           enabled: true,
-          color: 'rgba(0,0,0,0.5)',
-          size: 8
+          color: 'rgba(0,0,0,0.4)',
+          size: 6,
+          x: 2,
+          y: 2
         }}
       }},
       edges: {{
         font: {{
-          color: '#cbd5e1',
+          color: '#e2e8f0',
           size: 11,
+          face: 'system-ui, -apple-system, sans-serif',
           align: 'middle',
-          background: 'rgba(15, 23, 42, 0.7)'
+          background: 'rgba(15, 23, 42, 0.88)',
+          strokeWidth: 0
         }},
         smooth: {{
-          type: 'continuous'
+          enabled: true,
+          type: 'curvedCW',
+          roundness: 0.2
+        }},
+        arrows: {{
+          to: {{
+            enabled: true,
+            scaleFactor: 0.85
+          }}
         }}
       }},
       physics: {{
-        stabilization: true,
+        enabled: true,
+        solver: 'barnesHut',
         barnesHut: {{
-          gravitationalConstant: -3500,
-          centralGravity: 0.35,
-          springLength: 140,
+          gravitationalConstant: -14000,
+          centralGravity: 0.22,
+          springLength: 220,
           springConstant: 0.04,
-          damping: 0.09
+          damping: 0.16,
+          avoidOverlap: 1.0
+        }},
+        stabilization: {{
+          enabled: true,
+          iterations: 300,
+          updateInterval: 30
         }}
       }},
       interaction: {{
         hover: true,
-        tooltipDelay: 100,
+        tooltipDelay: 80,
         navigationButtons: true,
-        keyboard: true
+        keyboard: true,
+        multiselect: false
       }}
     }};
 
