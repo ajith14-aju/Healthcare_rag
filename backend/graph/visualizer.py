@@ -1,13 +1,152 @@
 import json
+import re
 from typing import Dict, Any
+
+# Canonical Graph Entity Legend Configuration
+LEGEND_CONFIG = {
+    "Patient": {"color": "#8e44ad", "shape": "circle", "size": 30},
+    "ExistingDisease": {"color": "#e67e22", "shape": "box", "size": 22},
+    "CurrentMedication": {"color": "#2980b9", "shape": "box", "size": 22},
+    "Symptom": {"color": "#f39c12", "shape": "ellipse", "size": 20},
+    "InferredDisease": {"color": "#d35400", "shape": "diamond", "size": 28},
+    "RecommendedMedication": {"color": "#27ae60", "shape": "box", "size": 24},
+    "BlockedMedication": {"color": "#c0392b", "shape": "box", "size": 22},
+    "UserChoiceRisk": {"color": "#e74c3c", "shape": "box", "size": 26},
+    "UserChoiceSafe": {"color": "#27ae60", "shape": "box", "size": 26},
+    "SuggestedAlternative": {"color": "#2ecc71", "shape": "box", "size": 26},
+}
+
+# Regex transformations to remove any model names from nodes and edges
+MODEL_SCRUB_PATTERNS = [
+    (r'(?i)\b(gemini|openai|deepseek)[\-_ ]*(recommended\s*)?safe\s*alternative\s*:?', '🌟 Best Alternative: '),
+    (r'(?i)[🌟✅]*\s*(gemini|openai|deepseek)[\-_ ]*recommended\s*:?', '✅ Prescribed: '),
+    (r'(?i)\[\s*(gemini|openai|deepseek|model)\s*(evidence|confidence|posterior)?\s*:?\s*(\d+%?)\]', r'[Match: \3]'),
+    (r'(?i)\bgoogle\s*gemini\s*(2\.5\s*flash)?\b', ''),
+    (r'(?i)\bgemini\s*(2\.5\s*flash)?\b', ''),
+    (r'(?i)\bopenai\s*(gpt-4o-mini|gpt-4o|gpt-4)?\b', ''),
+    (r'(?i)\bgpt-4o-mini\b', ''),
+    (r'(?i)\bgpt-4o\b', ''),
+    (r'(?i)\bgpt-4\b', ''),
+    (r'(?i)\bgpt\b', ''),
+    (r'(?i)\bdeepseek-r1\b', ''),
+    (r'(?i)\bdeepseek\b', ''),
+    (r'(?i)\bbiomistral\b', ''),
+    (r'(?i)\bbiogpt\b', ''),
+]
+
+def scrub_model_names(text: str) -> str:
+    """Removes any model or vendor names (OpenAI, Gemini, DeepSeek, BioGPT, etc.) from a string."""
+    if not text:
+        return ""
+    t = str(text)
+    for pat, rep in MODEL_SCRUB_PATTERNS:
+        t = re.sub(pat, rep, t)
+    # Clean up empty brackets, double spaces, leading colons/hyphens
+    t = re.sub(r'\[\s*\]', '', t)
+    t = re.sub(r'^[ \-:]+', '', t)
+    t = re.sub(r'[ \-:]+\n', '\n', t)
+    t = re.sub(r'  +', ' ', t)
+    return t.strip()
+
+def normalize_and_sanitize_graph(graph_data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Post-processes knowledge graph data to ensure:
+    1. Every node's color and shape strictly adhere to the Graph Entity Legend.
+    2. Zero model names appear inside any node's label, title, or edge description.
+    3. Prevents label/edge overlap with standardized dimensions.
+    """
+    raw_nodes = graph_data.get("nodes", [])
+    raw_edges = graph_data.get("edges", [])
+
+    clean_nodes = []
+    seen_ids = set()
+
+    for n in raw_nodes:
+        node = dict(n)
+        nid = scrub_model_names(str(node.get("id") or ""))
+        if not nid or nid in seen_ids:
+            continue
+        seen_ids.add(nid)
+
+        grp = str(node.get("group") or "")
+        lbl = str(node.get("label") or nid)
+        title = str(node.get("title") or lbl)
+
+        cleaned_lbl = scrub_model_names(lbl)
+        cleaned_title = scrub_model_names(title)
+
+        # Classify node into canonical legend group
+        low_grp = grp.lower()
+        low_lbl = lbl.lower()
+        low_id = nid.lower()
+
+        if any(k in low_grp or k in low_lbl or k in low_id for k in ["patient", "user profile"]):
+            norm_grp = "Patient"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["existing", "pre-existing", "chronic"]):
+            norm_grp = "ExistingDisease"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["currentmed", "current medication", "active med", "active therapy"]):
+            norm_grp = "CurrentMedication"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["symptom"]):
+            norm_grp = "Symptom"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["inferred", "candidate", "diagnosis", "etiology"]):
+            norm_grp = "InferredDisease"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["userchoice", "your choice"]) and any(r in low_grp or r in low_lbl for r in ["risk", "hazard", "blocked"]):
+            norm_grp = "UserChoiceRisk"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["userchoice", "your choice"]) and any(s in low_grp or s in low_lbl for s in ["safe", "verified", "cleared"]):
+            norm_grp = "UserChoiceSafe"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["alternative", "substitute"]):
+            norm_grp = "SuggestedAlternative"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["blocked", "contraindicated", "interacting"]):
+            norm_grp = "BlockedMedication"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["recommended", "prescribed", "safe med"]):
+            norm_grp = "RecommendedMedication"
+        elif "disease" in low_grp:
+            norm_grp = "ExistingDisease"
+        elif "medication" in low_grp:
+            norm_grp = "CurrentMedication"
+        else:
+            norm_grp = "RecommendedMedication"
+
+        cfg = LEGEND_CONFIG.get(norm_grp, LEGEND_CONFIG["RecommendedMedication"])
+        node["id"] = nid
+        node["group"] = norm_grp
+        node["color"] = cfg["color"]
+        node["shape"] = cfg["shape"]
+        node["size"] = cfg["size"]
+        node["label"] = cleaned_lbl
+        node["title"] = cleaned_title
+        clean_nodes.append(node)
+
+    clean_edges = []
+    for e in raw_edges:
+        edge = dict(e)
+        src = scrub_model_names(str(edge.get("from") or ""))
+        dst = scrub_model_names(str(edge.get("to") or ""))
+        elbl = scrub_model_names(str(edge.get("label") or ""))
+        etitle = scrub_model_names(str(edge.get("title") or ""))
+
+        edge["from"] = src
+        edge["to"] = dst
+        edge["label"] = elbl
+        if etitle:
+            edge["title"] = etitle
+        clean_edges.append(edge)
+
+    return {
+        "nodes": clean_nodes,
+        "edges": clean_edges,
+        "summary": graph_data.get("summary", {})
+    }
 
 def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "600px", title: str = "Healthcare Graph RAG Clinical Reasoning") -> str:
     """
     Renders the patient-centric knowledge graph into a clean, structured,
     anti-overlap Vis.js network visualizer strictly aligned with the Graph Entity Legend.
+    Guarantees all node colors match the legend and removes any model names.
     """
-    nodes = graph_data.get("nodes", [])
-    edges = graph_data.get("edges", [])
+    sanitized = normalize_and_sanitize_graph(graph_data)
+    nodes = sanitized.get("nodes", [])
+    edges = sanitized.get("edges", [])
 
     nodes_json = json.dumps(nodes)
     edges_json = json.dumps(edges)

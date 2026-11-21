@@ -4,6 +4,7 @@ import re
 import logging
 from typing import Dict, Any, List, Optional
 from backend.config import settings
+from backend.graph.visualizer import normalize_and_sanitize_graph
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ class HealthcareLLMService:
                     ontology_context=ontology_context or {}
                 )
                 if res and "nodes" in res.get("graph", {}):
+                    res["graph"] = normalize_and_sanitize_graph(res["graph"])
                     res["llm_provider"] = f"OpenAI ({settings.OPENAI_MODEL}) [Live Cloud API]"
                     return res
             except Exception as e:
@@ -78,6 +80,7 @@ class HealthcareLLMService:
                     ontology_context=ontology_context or {}
                 )
                 if res and "nodes" in res.get("graph", {}):
+                    res["graph"] = normalize_and_sanitize_graph(res["graph"])
                     res["llm_provider"] = "Google Gemini 2.5 Flash [Live Cloud API]"
                     return res
             except Exception as e:

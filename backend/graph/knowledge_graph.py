@@ -42,7 +42,7 @@ class HealthcareKnowledgeGraph:
                 type="Disease",
                 category=disease.get("category", "General"),
                 description=disease.get("description", ""),
-                color="#e74c3c",  # Red
+                color="#e67e22",  # Legend: Pre-Existing Disease
                 shape="dot",
                 size=25
             )
@@ -87,7 +87,7 @@ class HealthcareKnowledgeGraph:
                 self.graph.add_node(
                     m_name,
                     type="Medication",
-                    color="#3498db",  # Blue
+                    color="#2980b9",  # Legend: Medication
                     shape="triangle",
                     size=20
                 )
@@ -107,9 +107,9 @@ class HealthcareKnowledgeGraph:
             med = c["medication"]
             dis = c["contraindicated_in_disease"]
             if not self.graph.has_node(med):
-                self.graph.add_node(med, type="Medication", color="#3498db", shape="triangle", size=20)
+                self.graph.add_node(med, type="Medication", color="#2980b9", shape="triangle", size=20)
             if not self.graph.has_node(dis):
-                self.graph.add_node(dis, type="Disease", color="#e74c3c", shape="dot", size=25)
+                self.graph.add_node(dis, type="Disease", color="#e67e22", shape="dot", size=25)
 
             self.graph.add_edge(
                 med,
@@ -127,9 +127,9 @@ class HealthcareKnowledgeGraph:
             d_a = di["drug_a"]
             d_b = di["drug_b"]
             if not self.graph.has_node(d_a):
-                self.graph.add_node(d_a, type="Medication", color="#3498db", shape="triangle", size=20)
+                self.graph.add_node(d_a, type="Medication", color="#2980b9", shape="triangle", size=20)
             if not self.graph.has_node(d_b):
-                self.graph.add_node(d_b, type="Medication", color="#3498db", shape="triangle", size=20)
+                self.graph.add_node(d_b, type="Medication", color="#2980b9", shape="triangle", size=20)
 
             self.graph.add_edge(
                 d_a,
@@ -468,8 +468,8 @@ class HealthcareKnowledgeGraph:
             add_node(
                 c_drug_id,
                 f"⚠️ {c_drug}\n(INTERACTION RISK)",
-                "InteractingMedication",
-                "#e74c3c",
+                "BlockedMedication",
+                "#c0392b",
                 shape="box",
                 size=22,
                 info=f"INTERACTS with {i_drug}: {inter.get('clinical_effect')}<br>Action: {inter.get('recommendation')}"
@@ -479,7 +479,7 @@ class HealthcareKnowledgeGraph:
                     c_drug_id,
                     curr_med_id,
                     f"INTERACTS ({inter.get('severity')})",
-                    color="#e74c3c",
+                    color="#c0392b",
                     dashes=True,
                     width=4
                 )
