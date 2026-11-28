@@ -128,6 +128,10 @@ with st.sidebar:
     st.markdown("## 🏥 Healthcare Graph RAG")
     st.caption("Relational & Connected Medical Decision Support")
 
+    # Defaults when not signed in
+    selected_provider = "openai"
+    custom_key = ""
+
     # User Profile card if logged in (clickable to open full user details)
     user = st.session_state.get("user")
     if user:
@@ -149,45 +153,41 @@ with st.sidebar:
             if st.button("🚪 Sign Out", use_container_width=True):
                 st.session_state.clear()
                 st.rerun()
+
+        st.markdown("---")
+        st.markdown("### 🧠 LLM Model Settings")
+        llm_provider_choice = st.selectbox(
+            "Select LLM Reasoning Engine:",
+            options=[
+                "OpenAI (GPT-4o-mini)",
+                "Google Gemini (Gemini 2.5 Flash)",
+                "DeepSeek-R1 (Clinical Reasoning Specialist)",
+                "BioMistral / BioGPT (Biomedical Foundation LLM)",
+                "Auto (Best Available)"
+            ],
+            index=0
+        )
+        provider_map = {
+            "OpenAI (GPT-4o-mini)": "openai",
+            "Google Gemini (Gemini 2.5 Flash)": "gemini",
+            "DeepSeek-R1 (Clinical Reasoning Specialist)": "deepseek",
+            "BioMistral / BioGPT (Biomedical Foundation LLM)": "biogpt",
+            "Auto (Best Available)": "auto"
+        }
+        selected_provider = provider_map[llm_provider_choice]
+
+        custom_key = st.text_input(
+            "API Key (Optional / Overrides .env):",
+            type="password",
+            value=st.session_state.get("custom_llm_api_key", ""),
+            help="Optional: Enter OpenAI (sk-...) or Gemini (AIza...) key to invoke cloud API. If left empty, the system runs the model's dedicated clinical reasoning engine locally."
+        )
+        st.session_state["custom_llm_api_key"] = custom_key
     else:
         st.info("👋 Please Sign In or Register to access personalized consultations and medical graph history.")
 
     st.markdown("---")
-    st.markdown("### 🧠 LLM Model Settings")
-    llm_provider_choice = st.selectbox(
-        "Select LLM Reasoning Engine:",
-        options=[
-            "OpenAI (GPT-4o-mini)",
-            "Google Gemini (Gemini 2.5 Flash)",
-            "DeepSeek-R1 (Clinical Reasoning Specialist)",
-            "BioMistral / BioGPT (Biomedical Foundation LLM)",
-            "Auto (Best Available)"
-        ],
-        index=0
-    )
-    provider_map = {
-        "OpenAI (GPT-4o-mini)": "openai",
-        "Google Gemini (Gemini 2.5 Flash)": "gemini",
-        "DeepSeek-R1 (Clinical Reasoning Specialist)": "deepseek",
-        "BioMistral / BioGPT (Biomedical Foundation LLM)": "biogpt",
-        "Auto (Best Available)": "auto"
-    }
-    selected_provider = provider_map[llm_provider_choice]
 
-    custom_key = st.text_input(
-        "API Key (Optional / Overrides .env):",
-        type="password",
-        value=st.session_state.get("custom_llm_api_key", ""),
-        help="Optional: Enter OpenAI (sk-...) or Gemini (AIza...) key to invoke cloud API. If left empty, the system runs the model's dedicated clinical reasoning engine locally."
-    )
-    st.session_state["custom_llm_api_key"] = custom_key
-
-    st.markdown("---")
-    st.markdown("### 💡 About Graph RAG")
-    st.caption(
-        "Vector search alone finds similar text but misses dependencies between symptoms, pre-existing diseases, "
-        "and active medications. Graph RAG connects them to verify drug safety, dosages, and administration timings."
-    )
 
 # -------------------------------------------------------------
 # MAIN APP BODY
