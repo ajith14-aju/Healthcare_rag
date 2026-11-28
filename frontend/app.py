@@ -35,6 +35,92 @@ init_db()
 # Apply styling
 st.markdown(get_custom_css(), unsafe_allow_html=True)
 
+@st.dialog("👤 Patient Profile & Medical Details")
+def show_user_profile_dialog(user_dict: dict):
+    """Displays full patient profile, medical history, active meds, and allows editing demographics."""
+    from backend.database.session import SessionLocal
+    from backend.database.models import User, PatientCondition, PatientMedication, ConsultationHistory
+
+    db = SessionLocal()
+    try:
+        db_user = db.query(User).filter(User.id == user_dict.get("id")).first()
+        db_conditions = db.query(PatientCondition).filter(PatientCondition.user_id == user_dict.get("id")).all()
+        db_meds = db.query(PatientMedication).filter(PatientMedication.user_id == user_dict.get("id")).all()
+        consult_count = db.query(ConsultationHistory).filter(ConsultationHistory.user_id == user_dict.get("id")).count()
+
+        created_str = db_user.created_at.strftime("%Y-%m-%d") if (db_user and db_user.created_at) else "N/A"
+        st.markdown(
+            f"""
+            <div style="background:#1e293b; padding:16px 20px; border-radius:12px; border:1px solid #334155; margin-bottom:14px;">
+              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Patient Account</div>
+              <div style="font-size:22px; font-weight:700; color:#38bdf8; margin-top:4px;">👤 {db_user.full_name if db_user else user_dict.get('full_name')}</div>
+              <div style="font-size:13px; color:#cbd5e1; margin-top:4px;">
+                <strong>Patient ID:</strong> <code>{user_dict.get('username', 'N/A')}</code> &nbsp;|&nbsp;
+                <strong>Member Since:</strong> {created_str} &nbsp;|&nbsp;
+                <strong>Consultations:</strong> {consult_count}
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        # Medical History Summary
+        col_c, col_m = st.columns(2)
+        with col_c:
+            st.markdown("#### 🏥 Pre-Existing Conditions")
+            session_diseases = st.session_state.get("selected_diseases", [])
+            all_diseases = list(dict.fromkeys([c.disease_name for c in db_conditions] + session_diseases))
+            if all_diseases:
+                for d in all_diseases:
+                    st.markdown(f"- **{d}**")
+            else:
+                st.caption("No pre-existing conditions recorded.")
+
+        with col_m:
+            st.markdown("#### 💊 Active Medications")
+            session_meds = st.session_state.get("current_meds_list", [])
+            displayed = set()
+            if db_meds or session_meds:
+                for m in db_meds:
+                    key = m.medication_name.lower()
+                    if key not in displayed:
+                        displayed.add(key)
+                        st.markdown(f"- **{m.medication_name}** (`{m.dosage}` | `{m.timing}`)")
+                for m in session_meds:
+                    name = m.get("name", "")
+                    if name and name.lower() not in displayed:
+                        displayed.add(name.lower())
+                        st.markdown(f"- **{name}** (`{m.get('dosage', 'N/A')}` | `{m.get('timing', 'N/A')}`)")
+            else:
+                st.caption("No active medications recorded.")
+
+        st.markdown("---")
+        st.markdown("#### ✏️ Update Patient Details")
+        with st.form("edit_profile_form"):
+            new_name = st.text_input("Full Name", value=db_user.full_name if db_user else user_dict.get("full_name", ""))
+            c1, c2 = st.columns(2)
+            with c1:
+                curr_age = db_user.age if (db_user and db_user.age is not None) else (user_dict.get("age") or 30)
+                new_age = st.number_input("Age", min_value=1, max_value=120, value=int(curr_age))
+            with c2:
+                gender_opts = ["Male", "Female", "Other", "Prefer not to say"]
+                curr_gender = db_user.gender if (db_user and db_user.gender in gender_opts) else "Male"
+                new_gender = st.selectbox("Gender", options=gender_opts, index=gender_opts.index(curr_gender))
+
+            if st.form_submit_button("💾 Save Profile Changes", use_container_width=True):
+                if db_user and new_name.strip():
+                    db_user.full_name = new_name.strip()
+                    db_user.age = int(new_age)
+                    db_user.gender = new_gender
+                    db.commit()
+                    st.session_state["user"]["full_name"] = db_user.full_name
+                    st.session_state["user"]["age"] = db_user.age
+                    st.session_state["user"]["gender"] = db_user.gender
+                    st.success("Profile updated successfully!")
+                    st.rerun()
+    finally:
+        db.close()
+
 # -------------------------------------------------------------
 # SIDEBAR
 # -------------------------------------------------------------
@@ -42,12 +128,12 @@ with st.sidebar:
     st.markdown("## 🏥 Healthcare Graph RAG")
     st.caption("Relational & Connected Medical Decision Support")
 
-    # User Profile card if logged in
+    # User Profile card if logged in (clickable to open full user details)
     user = st.session_state.get("user")
     if user:
         st.markdown(
             f"""
-            <div style="background:#1e293b; padding:12px 16px; border-radius:10px; border:1px solid #334155; margin-bottom:12px;">
+            <div style="background:#1e293b; padding:12px 16px; border-radius:10px; border:1px solid #334155; margin-bottom:8px;">
               <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Active Patient Profile</div>
               <div style="font-size:16px; font-weight:700; color:#38bdf8;">👤 {user.get('full_name')}</div>
               <div style="font-size:12px; color:#cbd5e1;">Age: {user.get('age', 'N/A')} | Gender: {user.get('gender', 'N/A')}</div>
@@ -55,9 +141,14 @@ with st.sidebar:
             """,
             unsafe_allow_html=True
         )
-        if st.button("🚪 Sign Out", use_container_width=True):
-            st.session_state.clear()
-            st.rerun()
+        col_prof, col_out = st.columns(2)
+        with col_prof:
+            if st.button("👤 Profile Details", use_container_width=True, key="open_profile_btn"):
+                show_user_profile_dialog(user)
+        with col_out:
+            if st.button("🚪 Sign Out", use_container_width=True):
+                st.session_state.clear()
+                st.rerun()
     else:
         st.info("👋 Please Sign In or Register to access personalized consultations and medical graph history.")
 
@@ -119,61 +210,25 @@ else:
     # TAB 1: NEW CONSULTATION & GRAPH RAG
     # ---------------------------------------------------------
     with app_tab1:
-        st.subheader(f"Patient Consultation: {user.get('full_name')}")
-        
-        form_data = render_patient_intake_form()
+        if "consultation_view" not in st.session_state:
+            st.session_state["consultation_view"] = "intake"
 
-        if form_data["analyze_clicked"]:
-            if not form_data["new_symptoms"]:
-                st.warning("⚠️ Please select or type at least one new symptom to analyze.")
-            else:
-                with st.spinner("Prompting LLM Model to construct RAG Knowledge Graph and cross-examine contraindications..."):
-                    result = graph_rag_engine.analyze_patient_case(
-                        patient_name=user.get("full_name"),
-                        existing_diseases=form_data["existing_diseases"],
-                        current_medications=form_data["current_medications"],
-                        new_symptoms=form_data["new_symptoms"],
-                        user_query=form_data["user_query"],
-                        entered_symptom_medication=form_data.get("entered_symptom_medication"),
-                        custom_api_key=custom_key.strip() if custom_key else None,
-                        llm_provider=selected_provider
-                    )
-                    st.session_state["last_analysis_result"] = result
+        if st.session_state["consultation_view"] == "results" and "last_analysis_result" in st.session_state:
+            import streamlit.components.v1 as components
+            components.html(
+                "<script>window.parent.document.querySelector('section.main')?.scrollTo({top: 0, behavior: 'instant'});</script>",
+                height=0
+            )
 
-                    # Save to DB history
-                    from backend.database.session import SessionLocal
-                    from backend.database.models import ConsultationHistory
-                    db = SessionLocal()
-                    try:
-                        inferred_str = ", ".join([str(c.get("disease", c.get("name", "Condition"))) for c in result.get("candidate_diseases", [])])
-                        rec_meds_str = ", ".join([f"{m.get('name', 'Medication')} ({m.get('dosage', 'Standard dose')}, {m.get('timing', 'As directed')})" for m in result.get("recommended_medications", [])])
-                        contra_str = "; ".join([f"{c.get('medication', 'Med')} x {c.get('disease', 'Condition')}" for c in result.get("contraindications", [])])
-                        inter_str = "; ".join([f"{i.get('candidate_drug', 'Drug1')} x {i.get('interacting_drug', 'Drug2')}" for i in result.get("drug_interactions", [])])
-                        all_warnings = f"Contraindications: {contra_str} | Interactions: {inter_str}"
+            top_left, top_right = st.columns([4, 1.5])
+            with top_left:
+                st.markdown("## 📊 Clinical Judgment & Knowledge Graph Analysis")
+            with top_right:
+                if st.button("⬅️ Back / Edit Intake", use_container_width=True, key="back_to_intake_btn"):
+                    st.session_state["consultation_view"] = "intake"
+                    st.rerun()
 
-                        consult = ConsultationHistory(
-                            user_id=user.get("id"),
-                            symptoms_reported=", ".join(form_data.get("new_symptoms", [])),
-                            query_text=form_data.get("user_query") or "Symptom and medication analysis",
-                            inferred_conditions=inferred_str,
-                            recommended_medications=rec_meds_str,
-                            contraindications_detected=all_warnings,
-                            graph_json=json.dumps(result.get("graph_data", {})),
-                            ai_report=result.get("ai_report", "")
-                        )
-                        db.add(consult)
-                        db.commit()
-                    except Exception as e:
-                        db.rollback()
-                    finally:
-                        db.close()
-
-        # Display results if available
-        if "last_analysis_result" in st.session_state:
             res = st.session_state["last_analysis_result"]
-            st.markdown("---")
-            st.markdown("## 📊 Clinical Judgment & Knowledge Graph Analysis")
-
             view_tab_graph, view_tab_report = st.tabs(["🕸️ Knowledge Graph Judgment", "📋 Clinical Prescriptions & Report"])
 
             with view_tab_graph:
@@ -181,6 +236,66 @@ else:
 
             with view_tab_report:
                 render_clinical_report_view(res)
+
+        else:
+            st.session_state["consultation_view"] = "intake"
+            head_left, head_right = st.columns([4, 1.5])
+            with head_left:
+                st.subheader(f"Patient Consultation: {user.get('full_name')}")
+            with head_right:
+                if st.button("👤 View My Profile", use_container_width=True, key="header_profile_btn"):
+                    show_user_profile_dialog(user)
+
+            form_data = render_patient_intake_form()
+
+            if form_data["analyze_clicked"]:
+                if not form_data["new_symptoms"]:
+                    st.warning("⚠️ Please select or type at least one new symptom to analyze.")
+                else:
+                    with st.spinner("Prompting LLM Model to construct RAG Knowledge Graph and cross-examine contraindications..."):
+                        result = graph_rag_engine.analyze_patient_case(
+                            patient_name=user.get("full_name"),
+                            existing_diseases=form_data["existing_diseases"],
+                            current_medications=form_data["current_medications"],
+                            new_symptoms=form_data["new_symptoms"],
+                            user_query=form_data["user_query"],
+                            entered_symptom_medication=form_data.get("entered_symptom_medication"),
+                            custom_api_key=custom_key.strip() if custom_key else None,
+                            llm_provider=selected_provider
+                        )
+                        st.session_state["last_analysis_result"] = result
+
+                        # Save to DB history
+                        from backend.database.session import SessionLocal
+                        from backend.database.models import ConsultationHistory
+                        db = SessionLocal()
+                        try:
+                            inferred_str = ", ".join([str(c.get("disease", c.get("name", "Condition"))) for c in result.get("candidate_diseases", [])])
+                            rec_meds_str = ", ".join([f"{m.get('name', 'Medication')} ({m.get('dosage', 'Standard dose')}, {m.get('timing', 'As directed')})" for m in result.get("recommended_medications", [])])
+                            contra_str = "; ".join([f"{c.get('medication', 'Med')} x {c.get('disease', 'Condition')}" for c in result.get("contraindications", [])])
+                            inter_str = "; ".join([f"{i.get('candidate_drug', 'Drug1')} x {i.get('interacting_drug', 'Drug2')}" for i in result.get("drug_interactions", [])])
+                            all_warnings = f"Contraindications: {contra_str} | Interactions: {inter_str}"
+
+                            consult = ConsultationHistory(
+                                user_id=user.get("id"),
+                                symptoms_reported=", ".join(form_data.get("new_symptoms", [])),
+                                query_text=form_data.get("user_query") or "Symptom and medication analysis",
+                                inferred_conditions=inferred_str,
+                                recommended_medications=rec_meds_str,
+                                contraindications_detected=all_warnings,
+                                graph_json=json.dumps(result.get("graph_data", {})),
+                                ai_report=result.get("ai_report", "")
+                            )
+                            db.add(consult)
+                            db.commit()
+                        except Exception as e:
+                            db.rollback()
+                        finally:
+                            db.close()
+
+                        # Transition immediately to the clean Results page without scrolling
+                        st.session_state["consultation_view"] = "results"
+                        st.rerun()
 
     # ---------------------------------------------------------
     # TAB: AUTOMATED CLINICAL ENTITY & RELATIONSHIP EXTRACTOR (OBJECTIVE 3)

@@ -201,7 +201,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
     )
 
     st.markdown("<br>", unsafe_allow_html=True)
-    analyze_clicked = st.button("🔬 Generate LLM Knowledge Graph & Analyze Clinical Safety", use_container_width=True)
+    analyze_clicked = st.button("🚀 Proceed & Generate Knowledge Graph Analysis", type="primary", use_container_width=True)
 
     return {
         "analyze_clicked": analyze_clicked,
