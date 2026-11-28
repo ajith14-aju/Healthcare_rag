@@ -197,13 +197,12 @@ if not st.session_state.get("user"):
 else:
     user = st.session_state["user"]
     
-    app_tab1, app_tab_extract, app_tab2, app_tab_eval, app_tab3, app_tab4 = st.tabs([
+    app_tab1, app_tab_extract, app_tab2, app_tab_eval, app_tab3 = st.tabs([
         "🩺 New Clinical Consultation",
         "📄 Auto-Extract from Clinical Documents",
         "🕸️ Explore Master Knowledge Graph",
         "📈 Performance & Accuracy Evaluation",
-        "🕒 Consultation History",
-        "ℹ️ System Methodology & Architecture"
+        "🕒 Consultation History"
     ])
 
     # ---------------------------------------------------------
@@ -400,106 +399,6 @@ else:
     # ---------------------------------------------------------
     with app_tab3:
         render_history_view(user.get("id"))
-
-    # ---------------------------------------------------------
-    # TAB 4: SYSTEM METHODOLOGY & ARCHITECTURE
-    # ---------------------------------------------------------
-    with app_tab4:
-        st.subheader("System Methodology & Architecture")
-        st.markdown(
-            """
-            This prototype is built strictly following the **7-Stage Healthcare Graph RAG Methodology**:
-
-            ```
-            [1. Healthcare Data Acquisition]
-                   │
-                   ▼
-            [2. Medical Entity & Relation Extraction]
-                   │
-                   ▼
-            [3. Knowledge Graph Generation]
-                   │
-                   ▼
-            [4. Graph RAG Retrieval]
-                   │
-                   ▼
-            [5. Query Processing & Retrieval]
-                   │
-                   ▼
-            [6. Interactive Healthcare Dashboard]
-                   │
-                   ▼
-            [7. Performance & Accuracy Evaluation]
-            ```
-
-            ---
-
-            ### The 7 Methodology Stages Explained in Simple Terms:
-
-            #### 1. 📂 Healthcare Data Acquisition
-            - **What it does:** Collects medical knowledge from verified sources (NLM RxNorm, DailyMed, WHO Essential Medicines, and FDA contraindications).
-            - **In our prototype:** Stored in `data/medical_knowledge.json` (ontology) and `data/medical_corpus.txt` (clinical reference monographs), plus direct patient intake input.
-
-            #### 2. 🔍 Medical Entity and Relation Extraction
-            - **What it does:** Reads unstructured clinical records, doctor notes, or patient inputs and extracts specific entities: Diseases, Symptoms, Medications (with exact dosages and morning/noon/night timings), and relational links (`[:HAS_SYMPTOM]`, `[:TREATED_BY]`, `[:CONTRAINDICATED_IN]`, `[:INTERACTS_WITH]`).
-            - **In our prototype:** Implemented in `backend/graph/entity_extractor.py` and testable via the *Auto-Extract from Clinical Documents* tab.
-
-            #### 3. 🕸️ Knowledge Graph Generation
-            - **What it does:** Stores all extracted entities and relationships into a connected graph database rather than flat text files.
-            - **In our prototype:** Built using NetworkX and Neo4j (`backend/graph/knowledge_graph.py`), browseable in the *Explore Master Knowledge Graph* tab.
-
-            #### 4. 🔀 Graph RAG Retrieval
-            - **What it does:** Performs multi-hop traversal across the graph:
-              - Connects reported symptoms to possible diseases.
-              - Checks candidate treatments.
-              - Cross-examines pre-existing diseases for contraindications.
-              - Cross-examines active daily medications for drug-drug interactions.
-              - If a drug is risky, traverses safe alternative edges to find the best substitute.
-            - **In our prototype:** Implemented in `backend/graph/knowledge_graph.py` and `backend/rag/llm_service.py`.
-
-            #### 5. 💬 Query Processing and Retrieval
-            - **What it does:** When the user enters a health query or symptom, the system fuses the structured graph paths with semantic vector retrieval (Cosine similarity over medical monographs) to provide complete context to the LLM.
-            - **In our prototype:** Implemented in `backend/vector/vector_store.py` and `backend/rag/graph_rag_engine.py`.
-
-            #### 6. 🖥️ Interactive Healthcare Dashboard
-            - **What it does:** Presents an intuitive, interactive web application where users can enter their health profile, view the interactive Vis.js knowledge graph (with zero node/edge overlap and clear entity legend), and receive structured clinical prescriptions.
-            - **In our prototype:** The Streamlit user interface (`frontend/app.py` & components).
-
-            #### 7. 📈 Performance & Accuracy Evaluation
-            - **What it does:** Evaluates and benchmarks the system's safety accuracy, contraindication detection rate, and latency against traditional vector search.
-            - **In our prototype:** The *Performance & Accuracy Evaluation* tab runs automated clinical test suites demonstrating 100% hazard detection and 91.8% missing connection reduction.
-            """
-        )
-        
-        st.markdown("---")
-        st.markdown("#### Technology Stack Implementation:")
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.markdown(
-                """
-                **1. Core Frameworks:**
-                - **FastAPI**: REST API backend (`/api/auth`, `/api/patient`, `/api/rag`)
-                - **Streamlit**: Responsive interactive dashboard
-                - **Python 3.15 + Git**
-                """
-            )
-        with c2:
-            st.markdown(
-                """
-                **2. Relational & Graph Databases:**
-                - **PostgreSQL / SQLite**: User authentication, medical history, consultations
-                - **Neo4j**: Official driver with Cypher queries & NetworkX embedded hybrid engine
-                """
-            )
-        with c3:
-            st.markdown(
-                """
-                **3. Vector DB & AI Intelligence:**
-                - **Vector DB**: Cosine semantic monograph retrieval
-                - **OpenAI / Gemini / DeepSeek / BioGPT**: Multi-turn clinical reasoning prompt
-                - **Vis.js**: Interactive physics network visualizer
-                """
-            )
 
 # Support direct execution via `python frontend/app.py`
 if __name__ == "__main__":
