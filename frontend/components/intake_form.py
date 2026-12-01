@@ -21,7 +21,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
     # ---------------------------------------------------------
     # STEP 1: Pre-existing / Already Associated Diseases
     # ---------------------------------------------------------
-    st.markdown("#### Step 1: Pre-Existing Disease History")
+    st.markdown("#### Pre-Existing Disease ")
     st.write("Are you currently diagnosed with or suffering from any pre-existing medical condition?")
 
     has_prior = st.radio(
@@ -47,19 +47,20 @@ def render_patient_intake_form() -> Dict[str, Any]:
     else:
         st.session_state["has_prior_disease"] = "No"
         st.session_state["selected_diseases"] = []
+        st.session_state["current_meds_list"] = []
         selected_diseases = []
-        st.caption("✅ Patient confirmed no pre-existing chronic conditions.")
+        st.caption("✅ Patient confirmed no pre-existing chronic conditions. Proceeding directly to New Symptoms.")
 
     # ---------------------------------------------------------
     # STEP 2: Current Medications, Dosages, & Administration Time
+    # (Only shown when patient has pre-existing diseases; otherwise go directly to New Symptoms)
     # ---------------------------------------------------------
-    st.markdown("---")
-    st.markdown("#### Step 2: Current Active Medications & Administration Schedule")
-
     if "current_meds_list" not in st.session_state:
         st.session_state["current_meds_list"] = []
 
     if "Yes" in has_prior:
+        st.markdown("---")
+        st.markdown("#### Current Active Medications & Administration Schedule")
         st.write("Please specify the medications you are currently taking, along with the **exact dosage** and **timing** (`Morning`, `Noon`, `Night`):")
         
         # Display existing medications in list
@@ -116,33 +117,12 @@ def render_patient_intake_form() -> Dict[str, Any]:
                         })
                         st.success(f"Added {final_name} ({med_dosage}, {med_timing}) to active medication schedule.")
                         st.rerun()
-    else:
-        st.write("Since you reported no pre-existing conditions, do you take any regular daily medication or supplements?")
-        take_any = st.checkbox("I take other regular medications / vitamins", value=False)
-        if take_any:
-            with st.form("add_supp_form"):
-                c1, c2, c3 = st.columns(3)
-                with c1:
-                    m_name = st.text_input("Medication Name:", placeholder="e.g. Multivitamin")
-                with c2:
-                    m_dose = st.text_input("Dosage:", placeholder="e.g. 1 tablet")
-                with c3:
-                    m_time = st.selectbox("Time:", options=timing_options)
-                if st.form_submit_button("Add Medication"):
-                    if m_name:
-                        st.session_state["current_meds_list"].append({
-                            "name": m_name,
-                            "dosage": m_dose,
-                            "timing": m_time,
-                            "associated_disease": "General"
-                        })
-                        st.rerun()
 
     # ---------------------------------------------------------
     # STEP 3: New Symptoms & Clinical Query
     # ---------------------------------------------------------
     st.markdown("---")
-    st.markdown("#### Step 3: New Symptoms Currently Experienced")
+    st.markdown("#### New Symptoms Currently Experiencing")
     st.write("What new symptoms have appeared that you need treatment for?")
 
     # Determine safe default symptoms

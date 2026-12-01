@@ -196,7 +196,14 @@ if not st.session_state.get("user"):
     render_auth_view()
 else:
     user = st.session_state["user"]
-    
+    if st.session_state.pop("just_signed_in", False):
+        st.session_state["consultation_view"] = "intake"
+        import streamlit.components.v1 as components
+        components.html(
+            "<script>window.parent.document.querySelector('section.main')?.scrollTo({top: 0, behavior: 'instant'});</script>",
+            height=0
+        )
+
     app_tab1, app_tab_extract, app_tab2, app_tab_eval, app_tab3 = st.tabs([
         "🩺 New Clinical Consultation",
         "📄 Auto-Extract from Clinical Documents",
