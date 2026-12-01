@@ -311,27 +311,27 @@ else:
     with app_tab_extract:
         st.subheader("📄 Automated Medical Entity & Relationship Extractor (Objective 3)")
         st.markdown(
-            "Upload a clinical document (**PDF**) or paste raw unstructured clinical text / EHR notes. "
+            "Upload a clinical document (**PDF** or **JPEG**) or paste raw unstructured clinical text / EHR notes. "
             "The system extracts the text and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**, "
             "with an optional Knowledge Graph generation."
         )
 
         uploaded_doc_pdf = st.file_uploader(
-            "Upload Clinical Document (PDF - Optional):",
-            type=["pdf"],
+            "📎 Upload Clinical Document (PDF / JPEG - Optional):",
+            type=["pdf", "jpg", "jpeg"],
             key="extract_tab_pdf_uploader"
         )
         if uploaded_doc_pdf is not None:
             from backend.graph.entity_extractor import clinical_entity_extractor
             try:
-                extracted_pdf_str = clinical_entity_extractor.extract_text_from_pdf(uploaded_doc_pdf.getvalue())
+                extracted_pdf_str = clinical_entity_extractor.extract_text_from_document(uploaded_doc_pdf.getvalue(), uploaded_doc_pdf.name)
                 if extracted_pdf_str:
                     st.session_state["sample_ehr_input"] = extracted_pdf_str
                     st.success(f"✅ Extracted text from `{uploaded_doc_pdf.name}` ({len(extracted_pdf_str)} characters).")
                 else:
-                    st.warning("⚠️ No selectable text found in the uploaded PDF.")
+                    st.warning("⚠️ No readable text found in the uploaded document.")
             except Exception as e:
-                st.error(f"Failed to read PDF: {e}")
+                st.error(f"Failed to read uploaded file: {e}")
 
         sample_clinical_text = (
             "Patient is a 58-year-old male with long-standing Hypertension and Type 2 Diabetes. "

@@ -208,17 +208,17 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
       display: inline-block;
       flex-shrink: 0;
     }}
-    .info-tooltip {{
-      position: absolute;
-      bottom: 15px;
-      right: 15px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid #0284c7;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 12px;
-      max-width: 320px;
-      color: #94a3b8;
+    .vis-network div.vis-navigation div.vis-button {{
+      background-color: #f1f5f9 !important;
+      border: 2px solid #38bdf8 !important;
+      border-radius: 50% !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+      opacity: 0.94 !important;
+      z-index: 1001 !important;
+    }}
+    .vis-network div.vis-navigation div.vis-button:hover {{
+      background-color: #38bdf8 !important;
+      opacity: 1 !important;
     }}
   </style>
 </head>
@@ -235,13 +235,6 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
     <div class="legend-item"><span class="legend-color" style="background:#c0392b;"></span> Blocked / Contraindicated</div>
     <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> 🚨 Your Choice (Risk Detected)</div>
     <div class="legend-item"><span class="legend-color" style="background:#2ecc71;"></span> 🌟 Suggested Best Alternative</div>
-  </div>
-
-  <div class="info-tooltip">
-    <strong style="color:#f8fafc;">💡 Interactive Navigation:</strong><br>
-    • Drag to pan | Scroll to zoom in/out<br>
-    • Hover over nodes/edges for clinical details<br>
-    • Drag any node to reposition freely
   </div>
 
   <div id="mynetwork"></div>

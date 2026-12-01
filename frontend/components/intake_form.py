@@ -230,13 +230,13 @@ def render_patient_intake_form() -> Dict[str, Any]:
         placeholder="e.g., Can I take Ibuprofen for this joint pain given my blood pressure medication?"
     )
 
-    # Optional Clinical PDF Document Upload & Extraction
+    # Optional Clinical Document Upload & Extraction (PDF or JPEG)
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("##### 📄 Clinical Document Upload (Optional PDF)")
-    st.caption("Optionally upload a clinical document (PDF). The system will extract its text and analyze it only if you choose to include it.")
+    st.markdown("##### 📄 Clinical Document Upload (Optional PDF / JPEG)")
+    st.caption("Optionally upload a clinical document (PDF or JPEG). The system will extract its text and analyze it only if you choose to include it.")
     uploaded_pdf = st.file_uploader(
-        "Upload Clinical Document (PDF - Optional):",
-        type=["pdf"],
+        "📎 Upload Clinical Document (PDF / JPEG - Optional):",
+        type=["pdf", "jpg", "jpeg"],
         key="intake_pdf_uploader"
     )
 
@@ -248,14 +248,14 @@ def render_patient_intake_form() -> Dict[str, Any]:
     if uploaded_pdf is not None:
         from backend.graph.entity_extractor import clinical_entity_extractor
         try:
-            pdf_extracted_text = clinical_entity_extractor.extract_text_from_pdf(uploaded_pdf.getvalue())
+            pdf_extracted_text = clinical_entity_extractor.extract_text_from_document(uploaded_pdf.getvalue(), uploaded_pdf.name)
             if pdf_extracted_text:
                 st.success(f"✅ Extracted {len(pdf_extracted_text)} characters from `{uploaded_pdf.name}`.")
                 with st.expander("👁️ Preview Extracted Document Text"):
                     st.text(pdf_extracted_text[:3000])
 
                 analyze_pdf = st.checkbox(
-                    "Analyze this uploaded PDF document and include its entities in the Knowledge Graph (Optional)",
+                    "🔍 Analyze this uploaded document and include its entities in the Knowledge Graph (Optional)",
                     value=True,
                     key="analyze_uploaded_pdf_cb"
                 )
@@ -275,7 +275,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
                             existing_med_names.add(m.get("name", "").lower())
 
                     st.info(
-                        f"🔍 **PDF Findings Queued for Graph:** "
+                        f"🔍 **Document Findings Queued for Graph:** "
                         f"{len(ent.get('diseases', []))} Diseases, "
                         f"{len(ent.get('symptoms', []))} Symptoms, "
                         f"{len(ent.get('medications', []))} Medications."
@@ -283,9 +283,9 @@ def render_patient_intake_form() -> Dict[str, Any]:
                     doc_summary = f"[Clinical Document ({uploaded_pdf.name})]: {pdf_extracted_text[:800]}"
                     user_query = f"{user_query}\n{doc_summary}".strip() if user_query else doc_summary
             else:
-                st.warning("⚠️ No readable text found in the uploaded PDF.")
+                st.warning("⚠️ No readable text found in the uploaded document.")
         except Exception as e:
-            st.error(f"Could not read PDF file: {e}")
+            st.error(f"Could not read uploaded file: {e}")
 
     st.markdown("<br>", unsafe_allow_html=True)
     analyze_clicked = st.button("🚀 Proceed & Generate Knowledge Graph Analysis", type="primary", use_container_width=True)

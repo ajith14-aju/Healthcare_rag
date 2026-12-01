@@ -1,8 +1,13 @@
+import base64
 import io
+import os
 import re
+import subprocess
+import tempfile
 import logging
 from typing import Dict, Any, List
 from pypdf import PdfReader
+from PIL import Image
 from backend.graph.knowledge_graph import knowledge_graph
 
 logger = logging.getLogger(__name__)
@@ -175,5 +180,57 @@ class ClinicalEntityExtractor:
             if page_txt.strip():
                 pages_text.append(page_txt.strip())
         return "\n\n".join(pages_text)
+
+    def extract_text_from_image(self, image_bytes: bytes) -> str:
+        """Extracts text from a JPEG/PNG clinical document image using Windows built-in OCR."""
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            img.save(tmp_path, format="JPEG", quality=95)
+            escaped_path = tmp_path.replace("'", "''")
+            ps_script = f"""
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+[Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null
+[Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType = WindowsRuntime] | Out-Null
+[Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime] | Out-Null
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {{ $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0]
+Function Await($WinRtTask, $ResultType) {{
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(-1) | Out-Null
+    $netTask.Result
+}}
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync('{escaped_path}')) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$res = Await ($ocr.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+Write-Output $res.Text
+"""
+            encoded = base64.b64encode(ps_script.encode("utf-16le")).decode("ascii")
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-EncodedCommand", encoded],
+                capture_output=True,
+                text=True,
+                timeout=20
+            )
+            return (proc.stdout or "").strip()
+        finally:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+
+    def extract_text_from_document(self, file_bytes: bytes, filename: str) -> str:
+        """Extracts text from an uploaded PDF or JPEG/PNG clinical document."""
+        ext = os.path.splitext(filename.lower())[1]
+        if ext == ".pdf":
+            return self.extract_text_from_pdf(file_bytes)
+        elif ext in (".jpg", ".jpeg", ".png"):
+            return self.extract_text_from_image(file_bytes)
+        raise ValueError(f"Unsupported file format: {ext}. Please upload PDF or JPEG.")
 
 clinical_entity_extractor = ClinicalEntityExtractor()
