@@ -198,6 +198,7 @@ else:
     user = st.session_state["user"]
     if st.session_state.pop("just_signed_in", False):
         st.session_state["consultation_view"] = "intake"
+        st.session_state["intake_step"] = "pre_existing"
         import streamlit.components.v1 as components
         components.html(
             "<script>window.parent.document.querySelector('section.main')?.scrollTo({top: 0, behavior: 'instant'});</script>",

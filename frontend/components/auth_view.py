@@ -39,6 +39,11 @@ def render_auth_view():
                                 "token": token
                             }
                             st.session_state["consultation_view"] = "intake"
+                            st.session_state["intake_step"] = "pre_existing"
+                            st.session_state["has_prior_disease"] = None
+                            st.session_state["selected_diseases"] = []
+                            st.session_state["current_meds_list"] = []
+                            st.session_state.pop("prior_disease_radio", None)
                             st.session_state.pop("last_analysis_result", None)
                             st.session_state["just_signed_in"] = True
                             st.success(f"Welcome back, {user.full_name}!")
@@ -110,6 +115,11 @@ def render_auth_view():
                                 "token": token
                             }
                             st.session_state["consultation_view"] = "intake"
+                            st.session_state["intake_step"] = "pre_existing"
+                            st.session_state["has_prior_disease"] = None
+                            st.session_state["selected_diseases"] = []
+                            st.session_state["current_meds_list"] = []
+                            st.session_state.pop("prior_disease_radio", None)
                             st.session_state.pop("last_analysis_result", None)
                             st.session_state["just_signed_in"] = True
                             st.success(f"Account successfully created! Welcome, {new_full_name}!")
@@ -153,6 +163,8 @@ def _auto_login_or_create(username: str, full_name: str, age: int, gender: str, 
             "associated_disease": default_disease
         }]
         st.session_state["consultation_view"] = "intake"
+        st.session_state["intake_step"] = "pre_existing"
+        st.session_state.pop("prior_disease_radio", None)
         st.session_state.pop("last_analysis_result", None)
         st.session_state["just_signed_in"] = True
         st.success(f"Logged in as {full_name}")
