@@ -26,7 +26,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
     # STEP 1: Pre-Existing Disease & Current Active Medications
     # ---------------------------------------------------------
     if st.session_state["intake_step"] == "pre_existing":
-        st.markdown("#### Pre-Existing Disease")
+        st.markdown("#### 🏥 Pre-Existing Disease")
         st.write("Are you currently diagnosed with or suffering from any pre-existing medical condition?")
 
         prior_options = [
@@ -38,7 +38,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
         default_idx = 2 if saved_prior == "Yes" else (1 if saved_prior == "No" else 0)
 
         has_prior = st.radio(
-            "Select your pre-existing health status:",
+            "🩺 Select your pre-existing health status:",
             options=prior_options,
             index=default_idx,
             key="prior_disease_radio"
@@ -69,7 +69,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
 
             # Current Active Medications & Administration Schedule
             st.markdown("---")
-            st.markdown("#### Current Active Medications & Administration Schedule")
+            st.markdown("#### 💊 Current Active Medications & Administration Schedule")
             st.write("Please specify the medications you are currently taking, along with the **exact dosage** and **timing** (`Morning`, `Noon`, `Night`):")
 
             meds_to_remove = []
@@ -110,7 +110,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
                     with col_t:
                         med_timing = st.selectbox("Administration Time:", options=timing_options, index=0)
 
-                    add_submit = st.form_submit_button("Save Medication to Profile")
+                    add_submit = st.form_submit_button("💾 Save Medication to Profile")
                     if add_submit:
                         final_name = custom_med_name.strip() if custom_med_name else (new_med_name if new_med_name != "-- Choose from list --" else "")
                         if not final_name:
@@ -134,7 +134,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
         else:
             # Waiting for user to choose Yes / No; keep Current Active Medications disabled
             st.markdown("---")
-            st.markdown("#### Current Active Medications & Administration Schedule")
+            st.markdown("#### 💊 Current Active Medications & Administration Schedule")
             st.caption("🔒 Select **Yes** or **No** above. If you have no pre-existing diseases, this step will be disabled and you will be taken directly to **New Symptoms**.")
 
         return {
@@ -160,7 +160,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
 
     top_l, top_r = st.columns([4, 1.5])
     with top_l:
-        st.markdown("#### New Symptoms Currently Experiencing")
+        st.markdown("#### ⚠️ New Symptoms Currently Experiencing")
     with top_r:
         if st.button("⬅️ Back to Pre-Existing Disease", use_container_width=True, key="back_to_pre_existing_btn"):
             if has_prior_status == "No":
@@ -226,7 +226,7 @@ def render_patient_intake_form() -> Dict[str, Any]:
 
     st.markdown("<br>", unsafe_allow_html=True)
     user_query = st.text_input(
-        "Any specific question or concern for the LLM Clinical Specialist?",
+        "💬 Any specific question or concern for the LLM Clinical Specialist?",
         placeholder="e.g., Can I take Ibuprofen for this joint pain given my blood pressure medication?"
     )
 

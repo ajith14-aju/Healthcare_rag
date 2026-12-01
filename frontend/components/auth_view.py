@@ -15,11 +15,11 @@ def render_auth_view():
 
     # --- TAB 1: LOGIN ---
     with auth_tab1:
-        st.subheader("Patient Login")
+        st.subheader("🔐 Patient Login")
         with st.form("login_form"):
-            username = st.text_input("Username or Patient ID", placeholder="e.g. john_doe")
-            password = st.text_input("Password", type="password", placeholder="Enter password")
-            submit = st.form_submit_button("Sign In")
+            username = st.text_input("👤 Username or Patient ID", placeholder="e.g. john_doe")
+            password = st.text_input("🔒 Password", type="password", placeholder="Enter password")
+            submit = st.form_submit_button("🔑 Sign In")
 
             if submit:
                 if not username or not password:
@@ -66,20 +66,20 @@ def render_auth_view():
 
     # --- TAB 2: REGISTER ---
     with auth_tab2:
-        st.subheader("Create a New Patient Account")
+        st.subheader("📝 Create a New Patient Account")
         with st.form("register_form"):
-            new_username = st.text_input("Choose Username / Patient ID*", placeholder="e.g. ajith_k")
-            new_full_name = st.text_input("Full Name*", placeholder="e.g. Ajith Kumar")
-            new_password = st.text_input("Password*", type="password")
-            new_password_confirm = st.text_input("Confirm Password*", type="password")
+            new_username = st.text_input("👤 Choose Username / Patient ID*", placeholder="e.g. ajith_k")
+            new_full_name = st.text_input("🪪 Full Name*", placeholder="e.g. Ajith Kumar")
+            new_password = st.text_input("🔒 Password*", type="password")
+            new_password_confirm = st.text_input("🔒 Confirm Password*", type="password")
             
             c_age, c_gen = st.columns(2)
             with c_age:
-                age = st.number_input("Age", min_value=1, max_value=120, value=35)
+                age = st.number_input("🎂 Age", min_value=1, max_value=120, value=35)
             with c_gen:
-                gender = st.selectbox("Gender", ["Male", "Female", "Other", "Prefer not to say"])
+                gender = st.selectbox("⚧ Gender", ["Male", "Female", "Other", "Prefer not to say"])
 
-            reg_submit = st.form_submit_button("Create Account")
+            reg_submit = st.form_submit_button("✅ Create Account")
 
             if reg_submit:
                 if not new_username or not new_full_name or not new_password:

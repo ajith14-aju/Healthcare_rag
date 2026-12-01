@@ -248,7 +248,7 @@ else:
             st.session_state["consultation_view"] = "intake"
             head_left, head_right = st.columns([4, 1.5])
             with head_left:
-                st.subheader(f"Patient Consultation: {user.get('full_name')}")
+                st.subheader(f"🩺 Patient Consultation: {user.get('full_name')}")
             with head_right:
                 if st.button("👤 View My Profile", use_container_width=True, key="header_profile_btn"):
                     show_user_profile_dialog(user)
@@ -419,7 +419,7 @@ else:
     # TAB 2: MASTER KNOWLEDGE GRAPH EXPLORER
     # ---------------------------------------------------------
     with app_tab2:
-        st.subheader("Master Healthcare Knowledge Graph")
+        st.subheader("🕸️ Master Healthcare Knowledge Graph")
         st.write("Browse the interconnected ontology of medical diseases, symptoms, medications, risk factors, and safety rules.")
 
         kg_data = {

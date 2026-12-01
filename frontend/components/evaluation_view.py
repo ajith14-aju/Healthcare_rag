@@ -16,7 +16,7 @@ def render_evaluation_view():
         st.markdown(
             """
             <div style="background:#1e293b; padding:16px; border-radius:10px; border:1px solid #334155; text-align:center;">
-              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Contraindication Catch Rate</div>
+              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">🛡️ Contraindication Catch Rate</div>
               <div style="font-size:28px; font-weight:800; color:#22c55e; margin:6px 0;">100%</div>
               <div style="font-size:11px; color:#cbd5e1;">Vector RAG: <span style="color:#ef4444;">42.5%</span></div>
             </div>
@@ -27,7 +27,7 @@ def render_evaluation_view():
         st.markdown(
             """
             <div style="background:#1e293b; padding:16px; border-radius:10px; border:1px solid #334155; text-align:center;">
-              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Missing Connections Reduced</div>
+              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">🔗 Missing Connections Reduced</div>
               <div style="font-size:28px; font-weight:800; color:#38bdf8; margin:6px 0;">91.8%</div>
               <div style="font-size:11px; color:#cbd5e1;">Multi-hop relational traversal</div>
             </div>
@@ -38,7 +38,7 @@ def render_evaluation_view():
         st.markdown(
             """
             <div style="background:#1e293b; padding:16px; border-radius:10px; border:1px solid #334155; text-align:center;">
-              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Clinical Retrieval Precision</div>
+              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">🎯 Clinical Retrieval Precision</div>
               <div style="font-size:28px; font-weight:800; color:#a855f7; margin:6px 0;">94.6%</div>
               <div style="font-size:11px; color:#cbd5e1;">F1-Score: 95.3%</div>
             </div>
@@ -49,7 +49,7 @@ def render_evaluation_view():
         st.markdown(
             """
             <div style="background:#1e293b; padding:16px; border-radius:10px; border:1px solid #334155; text-align:center;">
-              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">Avg Graph Traversal Latency</div>
+              <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700;">⚡ Avg Graph Traversal Latency</div>
               <div style="font-size:28px; font-weight:800; color:#eab308; margin:6px 0;">18 ms</div>
               <div style="font-size:11px; color:#cbd5e1;">Real-time decision support</div>
             </div>
