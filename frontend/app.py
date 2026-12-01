@@ -256,15 +256,16 @@ else:
             form_data = render_patient_intake_form()
 
             if form_data["analyze_clicked"]:
-                if not form_data["new_symptoms"]:
-                    st.warning("⚠️ Please select or type at least one new symptom to analyze.")
+                if not form_data["new_symptoms"] and not form_data.get("uploaded_pdf_text"):
+                    st.warning("⚠️ Please select or type at least one new symptom (or upload a clinical PDF document) to analyze.")
                 else:
+                    effective_symptoms = form_data["new_symptoms"] or ["General Clinical Review"]
                     with st.spinner("Prompting LLM Model to construct RAG Knowledge Graph and cross-examine contraindications..."):
                         result = graph_rag_engine.analyze_patient_case(
                             patient_name=user.get("full_name"),
                             existing_diseases=form_data["existing_diseases"],
                             current_medications=form_data["current_medications"],
-                            new_symptoms=form_data["new_symptoms"],
+                            new_symptoms=effective_symptoms,
                             user_query=form_data["user_query"],
                             entered_symptom_medication=form_data.get("entered_symptom_medication"),
                             custom_api_key=custom_key.strip() if custom_key else None,
@@ -310,9 +311,27 @@ else:
     with app_tab_extract:
         st.subheader("📄 Automated Medical Entity & Relationship Extractor (Objective 3)")
         st.markdown(
-            "Paste raw unstructured clinical text, patient electronic health records (EHR), or medical reference monographs. "
-            "The system automatically parses and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**."
+            "Upload a clinical document (**PDF**) or paste raw unstructured clinical text / EHR notes. "
+            "The system extracts the text and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**, "
+            "with an optional Knowledge Graph generation."
         )
+
+        uploaded_doc_pdf = st.file_uploader(
+            "Upload Clinical Document (PDF - Optional):",
+            type=["pdf"],
+            key="extract_tab_pdf_uploader"
+        )
+        if uploaded_doc_pdf is not None:
+            from backend.graph.entity_extractor import clinical_entity_extractor
+            try:
+                extracted_pdf_str = clinical_entity_extractor.extract_text_from_pdf(uploaded_doc_pdf.getvalue())
+                if extracted_pdf_str:
+                    st.session_state["sample_ehr_input"] = extracted_pdf_str
+                    st.success(f"✅ Extracted text from `{uploaded_doc_pdf.name}` ({len(extracted_pdf_str)} characters).")
+                else:
+                    st.warning("⚠️ No selectable text found in the uploaded PDF.")
+            except Exception as e:
+                st.error(f"Failed to read PDF: {e}")
 
         sample_clinical_text = (
             "Patient is a 58-year-old male with long-standing Hypertension and Type 2 Diabetes. "
@@ -324,13 +343,14 @@ else:
         clinical_input = st.text_area(
             "Enter Unstructured Clinical Record or Reference Document Text:",
             value=st.session_state.get("sample_ehr_input", sample_clinical_text),
-            height=130
+            height=150
         )
 
         if st.button("⚡ Extract Entities & Relationships Automatically", use_container_width=True):
             from backend.graph.entity_extractor import clinical_entity_extractor
             extracted = clinical_entity_extractor.extract_from_clinical_text(clinical_input)
             st.session_state["extracted_result"] = extracted
+            st.session_state.pop("extracted_doc_graph_result", None)
             st.success(f"Extracted {extracted['entity_counts']['diseases_count']} Diseases, {extracted['entity_counts']['symptoms_count']} Symptoms, {extracted['entity_counts']['medications_count']} Medications, and {extracted['entity_counts']['relationships_count']} Relationships!")
 
         if "extracted_result" in st.session_state:
@@ -352,13 +372,48 @@ else:
             st.markdown("#### 🔗 Extracted Relational Links")
             st.dataframe(ext["extracted_relationships"], use_container_width=True)
 
-            if st.button("📥 Apply Extracted Data to Patient Intake"):
-                st.session_state["has_prior_disease"] = "Yes" if ext["extracted_entities"]["diseases"] else "No"
-                st.session_state["selected_diseases"] = ext["extracted_entities"]["diseases"]
-                st.session_state["current_meds_list"] = [
-                    m for m in ext["extracted_entities"]["medications"] if m.get("name", "").lower() not in ["ibuprofen", "aspirin", "naproxen"]
-                ]
-                st.success("Extracted patient context applied to consultation! Switch to '🩺 New Clinical Consultation' tab to view or analyze.")
+            col_ex1, col_ex2 = st.columns(2)
+            with col_ex1:
+                if st.button("📥 Apply Extracted Data to Patient Intake", use_container_width=True):
+                    st.session_state["has_prior_disease"] = "Yes" if ext["extracted_entities"]["diseases"] else "No"
+                    st.session_state["selected_diseases"] = ext["extracted_entities"]["diseases"]
+                    st.session_state["current_meds_list"] = [
+                        m for m in ext["extracted_entities"]["medications"] if m.get("name", "").lower() not in ["ibuprofen", "aspirin", "naproxen"]
+                    ]
+                    st.success("Extracted patient context applied to consultation! Switch to '🩺 New Clinical Consultation' tab to view or analyze.")
+
+            with col_ex2:
+                if st.button("🕸️ Analyze & Generate Knowledge Graph (Optional)", type="primary", use_container_width=True):
+                    ent = ext["extracted_entities"]
+                    doc_meds = [
+                        m for m in ent.get("medications", [])
+                        if m.get("name", "").lower() not in ["ibuprofen", "aspirin", "naproxen"]
+                    ]
+                    planned_med = next(
+                        (m for m in ent.get("medications", []) if m.get("name", "").lower() in ["ibuprofen", "aspirin", "naproxen"]),
+                        None
+                    )
+                    with st.spinner("Generating Knowledge Graph from clinical document..."):
+                        doc_res = graph_rag_engine.analyze_patient_case(
+                            patient_name=user.get("full_name"),
+                            existing_diseases=ent.get("diseases", []),
+                            current_medications=doc_meds,
+                            new_symptoms=ent.get("symptoms", []) or ["General Malaise"],
+                            user_query=f"Analyze clinical document:\n{clinical_input[:1000]}",
+                            entered_symptom_medication=planned_med,
+                            custom_api_key=custom_key.strip() if custom_key else None,
+                            llm_provider=selected_provider
+                        )
+                        st.session_state["extracted_doc_graph_result"] = doc_res
+
+            if "extracted_doc_graph_result" in st.session_state:
+                st.markdown("---")
+                doc_res = st.session_state["extracted_doc_graph_result"]
+                g_tab, r_tab = st.tabs(["🕸️ Document Knowledge Graph", "📋 Document Clinical Report"])
+                with g_tab:
+                    render_graph_view(doc_res["graph_html"], doc_res["graph_data"])
+                with r_tab:
+                    render_clinical_report_view(doc_res)
 
     # ---------------------------------------------------------
     # TAB 2: MASTER KNOWLEDGE GRAPH EXPLORER

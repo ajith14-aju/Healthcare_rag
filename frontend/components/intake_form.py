@@ -230,14 +230,72 @@ def render_patient_intake_form() -> Dict[str, Any]:
         placeholder="e.g., Can I take Ibuprofen for this joint pain given my blood pressure medication?"
     )
 
+    # Optional Clinical PDF Document Upload & Extraction
+    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown("##### 📄 Clinical Document Upload (Optional PDF)")
+    st.caption("Optionally upload a clinical document (PDF). The system will extract its text and analyze it only if you choose to include it.")
+    uploaded_pdf = st.file_uploader(
+        "Upload Clinical Document (PDF - Optional):",
+        type=["pdf"],
+        key="intake_pdf_uploader"
+    )
+
+    merged_diseases = list(selected_diseases)
+    merged_meds = list(st.session_state.get("current_meds_list", []))
+    merged_symptoms = list(new_symptoms)
+    pdf_extracted_text = ""
+
+    if uploaded_pdf is not None:
+        from backend.graph.entity_extractor import clinical_entity_extractor
+        try:
+            pdf_extracted_text = clinical_entity_extractor.extract_text_from_pdf(uploaded_pdf.getvalue())
+            if pdf_extracted_text:
+                st.success(f"✅ Extracted {len(pdf_extracted_text)} characters from `{uploaded_pdf.name}`.")
+                with st.expander("👁️ Preview Extracted Document Text"):
+                    st.text(pdf_extracted_text[:3000])
+
+                analyze_pdf = st.checkbox(
+                    "Analyze this uploaded PDF document and include its entities in the Knowledge Graph (Optional)",
+                    value=True,
+                    key="analyze_uploaded_pdf_cb"
+                )
+                if analyze_pdf:
+                    pdf_entities = clinical_entity_extractor.extract_from_clinical_text(pdf_extracted_text)
+                    ent = pdf_entities.get("extracted_entities", {})
+                    for d in ent.get("diseases", []):
+                        if d not in merged_diseases:
+                            merged_diseases.append(d)
+                    for s in ent.get("symptoms", []):
+                        if s not in merged_symptoms:
+                            merged_symptoms.append(s)
+                    existing_med_names = {m.get("name", "").lower() for m in merged_meds}
+                    for m in ent.get("medications", []):
+                        if m.get("name", "").lower() not in existing_med_names:
+                            merged_meds.append(m)
+                            existing_med_names.add(m.get("name", "").lower())
+
+                    st.info(
+                        f"🔍 **PDF Findings Queued for Graph:** "
+                        f"{len(ent.get('diseases', []))} Diseases, "
+                        f"{len(ent.get('symptoms', []))} Symptoms, "
+                        f"{len(ent.get('medications', []))} Medications."
+                    )
+                    doc_summary = f"[Clinical Document ({uploaded_pdf.name})]: {pdf_extracted_text[:800]}"
+                    user_query = f"{user_query}\n{doc_summary}".strip() if user_query else doc_summary
+            else:
+                st.warning("⚠️ No readable text found in the uploaded PDF.")
+        except Exception as e:
+            st.error(f"Could not read PDF file: {e}")
+
     st.markdown("<br>", unsafe_allow_html=True)
     analyze_clicked = st.button("🚀 Proceed & Generate Knowledge Graph Analysis", type="primary", use_container_width=True)
 
     return {
         "analyze_clicked": analyze_clicked,
-        "existing_diseases": selected_diseases,
-        "current_medications": st.session_state.get("current_meds_list", []),
-        "new_symptoms": new_symptoms,
+        "existing_diseases": merged_diseases,
+        "current_medications": merged_meds,
+        "new_symptoms": merged_symptoms,
         "entered_symptom_medication": entered_symptom_med,
-        "user_query": user_query
+        "user_query": user_query,
+        "uploaded_pdf_text": pdf_extracted_text
     }

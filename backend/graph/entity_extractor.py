@@ -1,6 +1,8 @@
+import io
 import re
 import logging
 from typing import Dict, Any, List
+from pypdf import PdfReader
 from backend.graph.knowledge_graph import knowledge_graph
 
 logger = logging.getLogger(__name__)
@@ -163,5 +165,15 @@ class ClinicalEntityExtractor:
                 "relationships_count": len(extracted_relationships)
             }
         }
+
+    def extract_text_from_pdf(self, pdf_bytes: bytes) -> str:
+        """Extracts plain text from an uploaded PDF clinical document."""
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        pages_text = []
+        for page in reader.pages:
+            page_txt = page.extract_text() or ""
+            if page_txt.strip():
+                pages_text.append(page_txt.strip())
+        return "\n\n".join(pages_text)
 
 clinical_entity_extractor = ClinicalEntityExtractor()
