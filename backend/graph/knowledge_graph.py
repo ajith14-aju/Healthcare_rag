@@ -173,8 +173,42 @@ class HealthcareKnowledgeGraph:
         return sorted(list(meds))
 
     def match_diseases_by_symptoms(self, symptoms: List[str]) -> List[Dict[str, Any]]:
-        """Identify candidate diseases based on overlapping reported symptoms."""
-        normalized_symptoms = [s.strip().lower() for s in symptoms if s.strip()]
+        """Identify candidate diseases based on overlapping reported symptoms (including custom synonyms)."""
+        synonym_map = {
+            "cold": "runny nose",
+            "sneezing": "runny nose",
+            "blocked nose": "runny nose",
+            "temperature": "high fever",
+            "fever": "high fever",
+            "pyrexia": "high fever",
+            "acidity": "heartburn",
+            "indigestion": "heartburn",
+            "gastric": "burning stomach pain",
+            "stomach ache": "burning stomach pain",
+            "stomach pain": "burning stomach pain",
+            "headache": "severe headache",
+            "migraine": "severe headache",
+            "back pain": "joint pain",
+            "body pain": "body aches",
+            "muscle pain": "body aches",
+            "throat pain": "sore throat",
+            "cough": "dry cough",
+            "breathlessness": "shortness of breath",
+            "tiredness": "fatigue",
+            "weakness": "fatigue",
+        }
+
+        normalized_symptoms = []
+        for s in symptoms:
+            s_low = s.strip().lower()
+            if not s_low:
+                continue
+            normalized_symptoms.append(s_low)
+            for key, mapped in synonym_map.items():
+                if key in s_low and mapped not in normalized_symptoms:
+                    normalized_symptoms.append(mapped)
+
+        stop_words = {"pain", "ache", "severe", "acute", "mild", "high", "low", "feeling", "in", "of", "the", "and"}
         candidates = []
 
         for disease in self.raw_data.get("diseases", []):
@@ -183,8 +217,11 @@ class HealthcareKnowledgeGraph:
             matched = []
 
             for d_sym in d_symptoms:
+                d_low = d_sym.lower()
+                d_tokens = {w for w in d_low.replace("/", " ").split() if w not in stop_words and len(w) > 2}
                 for user_sym in normalized_symptoms:
-                    if user_sym in d_sym.lower() or d_sym.lower() in user_sym:
+                    u_tokens = {w for w in user_sym.replace("/", " ").split() if w not in stop_words and len(w) > 2}
+                    if user_sym in d_low or d_low in user_sym or (d_tokens & u_tokens):
                         matched.append(d_sym)
                         break
 

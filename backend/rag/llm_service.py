@@ -372,6 +372,51 @@ EVIDENCE MONOGRAPHS:
 {vector_text}
 """
 
+    def _build_custom_symptom_fallback(self, clean_symptoms: List[str], score: float) -> Dict[str, Any]:
+        """Provides a clinically appropriate disease & medication recommendation for custom symptoms."""
+        joined = " ".join(clean_symptoms).lower()
+        if any(k in joined for k in ["rash", "itch", "allergy", "hives", "skin", "sneeze"]):
+            return {
+                "disease": "Allergic / Dermatological Reaction",
+                "score": score,
+                "description": "Histamine-mediated allergic or cutaneous inflammatory response.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Non-drowsy antihistamine; take once at bedtime."}
+                ]
+            }
+        if any(k in joined for k in ["vomit", "nausea", "stomach", "acidity", "gas", "diarrhea", "bloat", "abdomen"]):
+            return {
+                "disease": "Acute Gastrointestinal Distress",
+                "score": score,
+                "description": "Upper or lower GI mucosal irritation / dysmotility.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Omeprazole", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Take 30 minutes before breakfast."},
+                    {"name": "Ondansetron", "default_dosage": "4 mg", "default_time": "As needed (SOS)", "instructions": "Use only if nausea/vomiting persists."}
+                ]
+            }
+        if any(k in joined for k in ["cough", "cold", "throat", "sinus", "nasal", "breath", "congestion"]):
+            return {
+                "disease": "Acute Upper Respiratory / Sinus Irritation",
+                "score": score,
+                "description": "Acute mucosal inflammation of the upper respiratory tract.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Reduces nasal congestion and mucosal irritation."},
+                    {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals for fever or throat discomfort."}
+                ]
+            }
+        return {
+            "disease": "Acute Symptomatic Presentation",
+            "score": score,
+            "description": "Acute symptomatic presentation requiring safe first-line symptomatic relief.",
+            "matched_symptoms": clean_symptoms,
+            "standard_medications": [
+                {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "First-line safe analgesic/antipyretic; take after meals."}
+            ]
+        }
+
     # -------------------------------------------------------------------------
     # MODEL 1: OPENAI GPT-4o-mini (Instruction-Tuned Chain-of-Thought)
     # -------------------------------------------------------------------------
@@ -392,22 +437,16 @@ EVIDENCE MONOGRAPHS:
         clean_symptoms = [s.strip() for s in new_symptoms if s and s.strip()]
 
         candidates = knowledge_graph.match_diseases_by_symptoms(clean_symptoms)
-        top_cand = candidates[0] if candidates else {
-            "disease": "Acute Musculoskeletal / Systemic Inflammation",
-            "score": 0.85,
-            "description": "Acute inflammatory manifestation requiring structured analgesic triage.",
-            "matched_symptoms": clean_symptoms,
-            "standard_medications": [{"name": "Paracetamol", "default_dosage": "650 mg", "default_time": "Morning, Night", "instructions": "Take after meals"}]
-        }
-
         confidence = 0.85  # Calibrated probability
+        top_cand = candidates[0] if candidates else self._build_custom_symptom_fallback(clean_symptoms, confidence)
+        eval_candidates = candidates if candidates else [top_cand]
 
         safe_recommendations = []
         flagged_contraindications = []
         flagged_interactions = []
         evaluated = set()
 
-        for cand in candidates:
+        for cand in eval_candidates:
             for med in cand.get("standard_medications", []):
                 m_name = med["name"]
                 if m_name in evaluated:
@@ -541,22 +580,16 @@ EVIDENCE MONOGRAPHS:
         clean_symptoms = [s.strip() for s in new_symptoms if s and s.strip()]
 
         candidates = knowledge_graph.match_diseases_by_symptoms(clean_symptoms)
-        top_cand = candidates[0] if candidates else {
-            "disease": "Acute Inflammatory Arthropathy",
-            "score": 0.82,
-            "description": "Degenerative or microcrystalline joint process with localized soft tissue inflammation.",
-            "matched_symptoms": clean_symptoms,
-            "standard_medications": [{"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Noon, Night", "instructions": "Take after meals"}]
-        }
-
         confidence = 0.82  # Multi-system evidence score
+        top_cand = candidates[0] if candidates else self._build_custom_symptom_fallback(clean_symptoms, confidence)
+        eval_candidates = candidates if candidates else [top_cand]
 
         safe_recommendations = []
         flagged_contraindications = []
         flagged_interactions = []
         evaluated = set()
 
-        for cand in candidates:
+        for cand in eval_candidates:
             for med in cand.get("standard_medications", []):
                 m_name = med["name"]
                 if m_name in evaluated: continue
@@ -689,22 +722,16 @@ The following evidence chunks from medical reference monographs were cross-exami
         clean_symptoms = [s.strip() for s in new_symptoms if s and s.strip()]
 
         candidates = knowledge_graph.match_diseases_by_symptoms(clean_symptoms)
-        top_cand = candidates[0] if candidates else {
-            "disease": "Acute Synovial Inflammation / Arthralgia",
-            "score": 0.95,
-            "description": "Prostaglandin-mediated synovial capillary leakage and nociceptive sensitization.",
-            "matched_symptoms": clean_symptoms,
-            "standard_medications": [{"name": "Paracetamol", "default_dosage": "650 mg", "default_time": "Morning, Night", "instructions": "Take after meals"}]
-        }
-
         confidence = 0.95  # DeepSeek Bayesian likelihood calculation
+        top_cand = candidates[0] if candidates else self._build_custom_symptom_fallback(clean_symptoms, confidence)
+        eval_candidates = candidates if candidates else [top_cand]
 
         safe_recommendations = []
         flagged_contraindications = []
         flagged_interactions = []
         evaluated = set()
 
-        for cand in candidates:
+        for cand in eval_candidates:
             for med in cand.get("standard_medications", []):
                 m_name = med["name"]
                 if m_name in evaluated: continue
@@ -852,15 +879,9 @@ The following evidence chunks from medical reference monographs were cross-exami
         clean_symptoms = [s.strip() for s in new_symptoms if s and s.strip()]
 
         candidates = knowledge_graph.match_diseases_by_symptoms(clean_symptoms)
-        top_cand = candidates[0] if candidates else {
-            "disease": "Osteoarthritis / Arthropathy [MeSH: D010003]",
-            "score": 0.89,
-            "description": "Progressive degradation of articular cartilage with secondary subchondral sclerosis.",
-            "matched_symptoms": clean_symptoms,
-            "standard_medications": [{"name": "Paracetamol [ATC: N02BE01]", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals"}]
-        }
-
         confidence = 0.89  # BioGPT Jaccard Ontological Similarity Score
+        top_cand = candidates[0] if candidates else self._build_custom_symptom_fallback(clean_symptoms, confidence)
+        eval_candidates = candidates if candidates else [top_cand]
 
         safe_recommendations = []
         flagged_contraindications = []
@@ -878,10 +899,12 @@ The following evidence chunks from medical reference monographs were cross-exami
             "Omeprazole": "A02BC01",
             "Pantoprazole": "A02BC02",
             "Albuterol": "R03AC02",
-            "Budesonide": "R03BA02"
+            "Budesonide": "R03BA02",
+            "Cetirizine": "R06AE07",
+            "Ondansetron": "A04AA01"
         }
 
-        for cand in candidates:
+        for cand in eval_candidates:
             for med in cand.get("standard_medications", []):
                 raw_name = med["name"].split("[")[0].strip()
                 if raw_name in evaluated: continue
