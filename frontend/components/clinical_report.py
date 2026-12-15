@@ -178,15 +178,9 @@ def render_clinical_report_view(result: Dict[str, Any]):
         st.warning("No standard medications met safe clearance criteria. Please consult a licensed clinician for individualized therapy.")
 
     # -------------------------------------------------------------
-    # FULL LLM CONSULTATION REPORT
-    # -------------------------------------------------------------
-    st.markdown("---")
-    st.markdown("#### 🧠 Full LLM Clinical Consultation Report")
-    st.markdown(ai_report)
-
-    # -------------------------------------------------------------
     # VECTOR RAG EVIDENCE
     # -------------------------------------------------------------
+    st.markdown("---")
     with st.expander("📚 View Supporting Clinical Guidelines (Vector Retrieval Evidence)"):
         st.caption("These evidence chunks were retrieved from medical monographs using cosine semantic similarity:")
         for idx, chunk in enumerate(vector_context):
