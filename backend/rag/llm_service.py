@@ -373,8 +373,65 @@ EVIDENCE MONOGRAPHS:
 """
 
     def _build_custom_symptom_fallback(self, clean_symptoms: List[str], score: float) -> Dict[str, Any]:
-        """Provides a clinically appropriate disease & curative medication recommendation for custom symptoms."""
+        """Provides clinically appropriate disease & multi-drug curative medication recommendations for custom symptoms."""
         joined = " ".join(clean_symptoms).lower()
+        if any(k in joined for k in ["tooth", "dental", "gum", "jaw"]):
+            return {
+                "disease": "Acute Dental / Periodontal Pain",
+                "score": score,
+                "description": "Odontogenic inflammation or gingival irritation requiring analgesic and local relief.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Benzocaine Oral Gel (Topical)", "default_dosage": "Apply locally", "default_time": "Morning, Noon, Night", "instructions": "Apply a small amount to the affected gum/tooth area."},
+                    {"name": "Chlorhexidine Mouthwash", "default_dosage": "10 ml rinse", "default_time": "Morning, Night", "instructions": "Rinse gently for 30 seconds after brushing."},
+                    {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals for pain relief."}
+                ]
+            }
+        if any(k in joined for k in ["ear", "otitis", "earache"]):
+            return {
+                "disease": "Acute Otalgia / Ear Canal Inflammation",
+                "score": score,
+                "description": "External or middle ear mucosal inflammation.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Ciprofloxacin Ear Drops", "default_dosage": "3 drops", "default_time": "Morning, Night", "instructions": "Instill into affected ear while lying on side."},
+                    {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals for pain/fever."}
+                ]
+            }
+        if any(k in joined for k in ["eye", "vision", "red eye", "conjunctiv", "itchy eye"]):
+            return {
+                "disease": "Allergic / Bacterial Conjunctivitis",
+                "score": score,
+                "description": "Conjunctival irritation, redness, or ocular dryness.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Moxifloxacin Eye Drops", "default_dosage": "1 drop", "default_time": "Morning, Noon, Night", "instructions": "Instill 1 drop into affected eye(s)."},
+                    {"name": "Carboxymethylcellulose Eye Drops", "default_dosage": "1-2 drops", "default_time": "Morning, Noon, Night", "instructions": "Lubricating artificial tears for soothing relief."}
+                ]
+            }
+        if any(k in joined for k in ["uti", "urin", "burning urin", "dysuria", "bladder"]):
+            return {
+                "disease": "Acute Urinary Tract Infection (UTI)",
+                "score": score,
+                "description": "Lower urinary tract bacterial colonization causing dysuria and urgency.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Nitrofurantoin", "default_dosage": "100 mg", "default_time": "Morning, Night", "instructions": "Take with food; complete full 5-day course."},
+                    {"name": "Potassium Citrate Syrup", "default_dosage": "10 ml diluted", "default_time": "Morning, Night", "instructions": "Dilute in a full glass of water to soothe urinary burning."}
+                ]
+            }
+        if any(k in joined for k in ["back", "muscle", "spasm", "sprain", "neck", "shoulder", "cramp"]):
+            return {
+                "disease": "Acute Musculoskeletal Strain / Spasm",
+                "score": score,
+                "description": "Localized myofascial strain, muscle spasm, or soft tissue inflammation.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Topical Diclofenac Gel", "default_dosage": "Apply thinly", "default_time": "Morning, Night", "instructions": "Massage gently onto affected muscle/joint; avoids systemic GI/renal risk."},
+                    {"name": "Thiocolchicoside", "default_dosage": "4 mg", "default_time": "Morning, Night", "instructions": "Muscle relaxant; take after meals."},
+                    {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Adjunct oral analgesia."}
+                ]
+            }
         if any(k in joined for k in ["rash", "itch", "allergy", "hives", "eczema", "skin", "urticaria"]):
             return {
                 "disease": "Allergic / Dermatological Reaction",
@@ -394,7 +451,8 @@ EVIDENCE MONOGRAPHS:
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
                     {"name": "Oral Rehydration Salts (ORS)", "default_dosage": "1 sachet in 1L water", "default_time": "As needed (SOS)", "instructions": "Sip frequently to prevent dehydration."},
-                    {"name": "Loperamide", "default_dosage": "2 mg", "default_time": "As needed (SOS)", "instructions": "Take after each loose stool (max 8 mg/day)."}
+                    {"name": "Loperamide", "default_dosage": "2 mg", "default_time": "As needed (SOS)", "instructions": "Take after each loose stool (max 8 mg/day)."},
+                    {"name": "Zinc Sulfate", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Supports intestinal mucosal recovery."}
                 ]
             }
         if any(k in joined for k in ["constipat", "hard stool"]):
@@ -404,7 +462,8 @@ EVIDENCE MONOGRAPHS:
                 "description": "Delayed colonic transit causing infrequent or hard bowel movements.",
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
-                    {"name": "Lactulose", "default_dosage": "15 ml", "default_time": "Night", "instructions": "Osmotic laxative; take with plenty of water."}
+                    {"name": "Lactulose", "default_dosage": "15 ml", "default_time": "Night", "instructions": "Osmotic laxative; take with plenty of water."},
+                    {"name": "Ispaghula Husk", "default_dosage": "1 tsp in warm water", "default_time": "Night", "instructions": "Natural bulk-forming fiber supplement."}
                 ]
             }
         if any(k in joined for k in ["vomit", "nausea", "stomach", "acidity", "gas", "bloat", "abdomen", "gastric", "indigestion"]):
@@ -415,17 +474,19 @@ EVIDENCE MONOGRAPHS:
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
                     {"name": "Omeprazole", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Take 30 minutes before breakfast."},
-                    {"name": "Ondansetron", "default_dosage": "4 mg", "default_time": "As needed (SOS)", "instructions": "Use if nausea or vomiting persists."}
+                    {"name": "Ondansetron", "default_dosage": "4 mg", "default_time": "As needed (SOS)", "instructions": "Use if nausea or vomiting persists."},
+                    {"name": "Simethicone / Antacid Gel", "default_dosage": "10 ml", "default_time": "Noon, Night", "instructions": "Take after meals for gas and acidity relief."}
                 ]
             }
-        if any(k in joined for k in ["insomnia", "sleepless", "sleep"]):
+        if any(k in joined for k in ["insomnia", "sleepless", "sleep", "anxiety", "stress"]):
             return {
-                "disease": "Acute Sleep Disturbance (Insomnia)",
+                "disease": "Acute Sleep / Stress Disturbance",
                 "score": score,
-                "description": "Difficulty initiating or maintaining restorative sleep.",
+                "description": "Circadian or stress-related difficulty initiating restorative sleep.",
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
-                    {"name": "Melatonin", "default_dosage": "3 mg", "default_time": "Night", "instructions": "Take 30-60 minutes before bedtime."}
+                    {"name": "Melatonin", "default_dosage": "3 mg", "default_time": "Night", "instructions": "Take 30-60 minutes before bedtime."},
+                    {"name": "Magnesium Glycinate", "default_dosage": "200 mg", "default_time": "Night", "instructions": "Supports neuromuscular relaxation and sleep quality."}
                 ]
             }
         if any(k in joined for k in ["vertigo", "dizz", "spinning"]):
@@ -435,10 +496,11 @@ EVIDENCE MONOGRAPHS:
                 "description": "Inner ear or vestibular balance disturbance.",
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
-                    {"name": "Betahistine", "default_dosage": "8 mg", "default_time": "Morning, Night", "instructions": "Take after meals to improve inner ear blood flow."}
+                    {"name": "Betahistine", "default_dosage": "8 mg", "default_time": "Morning, Night", "instructions": "Take after meals to improve inner ear blood flow."},
+                    {"name": "Meclizine", "default_dosage": "25 mg", "default_time": "As needed (SOS)", "instructions": "Antihistamine for acute spinning sensation."}
                 ]
             }
-        if any(k in joined for k in ["cough", "cold", "throat", "sinus", "nasal", "breath", "congestion", "sneeze"]):
+        if any(k in joined for k in ["cough", "cold", "throat", "sinus", "nasal", "congestion", "sneeze"]):
             return {
                 "disease": "Acute Upper Respiratory / Sinus Irritation",
                 "score": score,
@@ -446,16 +508,30 @@ EVIDENCE MONOGRAPHS:
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
                     {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Reduces nasal congestion and sneezing."},
+                    {"name": "Dextromethorphan Syrup", "default_dosage": "10 ml", "default_time": "Morning, Night", "instructions": "Cough suppressant for dry/irritating cough."},
                     {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals for fever or throat discomfort."}
+                ]
+            }
+        if any(k in joined for k in ["breath", "wheez", "asthma", "chest tight"]):
+            return {
+                "disease": "Acute Bronchospasm / Airway Irritation",
+                "score": score,
+                "description": "Reversible airway constriction and bronchial inflammation.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Albuterol Inhaler", "default_dosage": "2 puffs", "default_time": "As needed (SOS)", "instructions": "Fast-acting bronchodilator rescue inhaler."},
+                    {"name": "Budesonide Inhaler", "default_dosage": "200 mcg", "default_time": "Morning, Night", "instructions": "Anti-inflammatory controller inhaler; rinse mouth after use."}
                 ]
             }
         return {
             "disease": "Acute Symptomatic Presentation",
             "score": score,
-            "description": "Acute symptomatic presentation requiring safe first-line symptomatic relief.",
+            "description": "Acute symptomatic presentation requiring safe multi-modal symptomatic relief.",
             "matched_symptoms": clean_symptoms,
             "standard_medications": [
-                {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "First-line safe analgesic/antipyretic; take after meals."}
+                {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "First-line safe analgesic/antipyretic; take after meals."},
+                {"name": "Oral Rehydration Salts (ORS)", "default_dosage": "1 sachet in 1L water", "default_time": "Morning, Noon, Night", "instructions": "Maintains hydration and electrolyte balance."},
+                {"name": "Vitamin B-Complex + Vitamin C", "default_dosage": "1 tablet", "default_time": "Morning", "instructions": "Supports metabolic recovery and immune response."}
             ]
         }
 
