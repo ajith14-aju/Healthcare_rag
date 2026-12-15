@@ -373,19 +373,41 @@ EVIDENCE MONOGRAPHS:
 """
 
     def _build_custom_symptom_fallback(self, clean_symptoms: List[str], score: float) -> Dict[str, Any]:
-        """Provides a clinically appropriate disease & medication recommendation for custom symptoms."""
+        """Provides a clinically appropriate disease & curative medication recommendation for custom symptoms."""
         joined = " ".join(clean_symptoms).lower()
-        if any(k in joined for k in ["rash", "itch", "allergy", "hives", "skin", "sneeze"]):
+        if any(k in joined for k in ["rash", "itch", "allergy", "hives", "eczema", "skin", "urticaria"]):
             return {
                 "disease": "Allergic / Dermatological Reaction",
                 "score": score,
                 "description": "Histamine-mediated allergic or cutaneous inflammatory response.",
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
-                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Non-drowsy antihistamine; take once at bedtime."}
+                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Non-drowsy oral antihistamine; take once at bedtime."},
+                    {"name": "Hydrocortisone 1% Cream", "default_dosage": "Thin layer", "default_time": "Morning, Night", "instructions": "Apply topically to affected skin area."}
                 ]
             }
-        if any(k in joined for k in ["vomit", "nausea", "stomach", "acidity", "gas", "diarrhea", "bloat", "abdomen"]):
+        if any(k in joined for k in ["diarrhea", "loose motion", "loose stool", "watery stool"]):
+            return {
+                "disease": "Acute Gastroenteritis / Diarrhea",
+                "score": score,
+                "description": "Acute intestinal hypermotility and fluid loss.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Oral Rehydration Salts (ORS)", "default_dosage": "1 sachet in 1L water", "default_time": "As needed (SOS)", "instructions": "Sip frequently to prevent dehydration."},
+                    {"name": "Loperamide", "default_dosage": "2 mg", "default_time": "As needed (SOS)", "instructions": "Take after each loose stool (max 8 mg/day)."}
+                ]
+            }
+        if any(k in joined for k in ["constipat", "hard stool"]):
+            return {
+                "disease": "Functional Constipation",
+                "score": score,
+                "description": "Delayed colonic transit causing infrequent or hard bowel movements.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Lactulose", "default_dosage": "15 ml", "default_time": "Night", "instructions": "Osmotic laxative; take with plenty of water."}
+                ]
+            }
+        if any(k in joined for k in ["vomit", "nausea", "stomach", "acidity", "gas", "bloat", "abdomen", "gastric", "indigestion"]):
             return {
                 "disease": "Acute Gastrointestinal Distress",
                 "score": score,
@@ -393,17 +415,37 @@ EVIDENCE MONOGRAPHS:
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
                     {"name": "Omeprazole", "default_dosage": "20 mg", "default_time": "Morning", "instructions": "Take 30 minutes before breakfast."},
-                    {"name": "Ondansetron", "default_dosage": "4 mg", "default_time": "As needed (SOS)", "instructions": "Use only if nausea/vomiting persists."}
+                    {"name": "Ondansetron", "default_dosage": "4 mg", "default_time": "As needed (SOS)", "instructions": "Use if nausea or vomiting persists."}
                 ]
             }
-        if any(k in joined for k in ["cough", "cold", "throat", "sinus", "nasal", "breath", "congestion"]):
+        if any(k in joined for k in ["insomnia", "sleepless", "sleep"]):
+            return {
+                "disease": "Acute Sleep Disturbance (Insomnia)",
+                "score": score,
+                "description": "Difficulty initiating or maintaining restorative sleep.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Melatonin", "default_dosage": "3 mg", "default_time": "Night", "instructions": "Take 30-60 minutes before bedtime."}
+                ]
+            }
+        if any(k in joined for k in ["vertigo", "dizz", "spinning"]):
+            return {
+                "disease": "Vestibular Dizziness / Vertigo",
+                "score": score,
+                "description": "Inner ear or vestibular balance disturbance.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": [
+                    {"name": "Betahistine", "default_dosage": "8 mg", "default_time": "Morning, Night", "instructions": "Take after meals to improve inner ear blood flow."}
+                ]
+            }
+        if any(k in joined for k in ["cough", "cold", "throat", "sinus", "nasal", "breath", "congestion", "sneeze"]):
             return {
                 "disease": "Acute Upper Respiratory / Sinus Irritation",
                 "score": score,
                 "description": "Acute mucosal inflammation of the upper respiratory tract.",
                 "matched_symptoms": clean_symptoms,
                 "standard_medications": [
-                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Reduces nasal congestion and mucosal irritation."},
+                    {"name": "Cetirizine", "default_dosage": "10 mg", "default_time": "Night", "instructions": "Reduces nasal congestion and sneezing."},
                     {"name": "Paracetamol", "default_dosage": "500 mg", "default_time": "Morning, Night", "instructions": "Take after meals for fever or throat discomfort."}
                 ]
             }

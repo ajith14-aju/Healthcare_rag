@@ -11,7 +11,7 @@ def render_clinical_report_view(result: Dict[str, Any]):
     contraindications = result.get("contraindications", [])
     interactions = result.get("drug_interactions", [])
 
-    st.markdown("### 📋 LLM Model Clinical Judgment & Prescription Schedule")
+    st.markdown("### 📋 Clinical Judgment & Prescription Schedule")
 
     # -------------------------------------------------------------
     # 0. PATIENT-ENTERED SYMPTOM MEDICINE RISK EVALUATION
@@ -78,6 +78,23 @@ def render_clinical_report_view(result: Dict[str, Any]):
                 """,
                 unsafe_allow_html=True
             )
+    elif safe_meds:
+        top_med = safe_meds[0]
+        st.markdown(
+            f"""
+            <div style="background: rgba(34, 197, 94, 0.15); border: 2px solid #22c55e; border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.2);">
+              <div style="font-size: 13px; text-transform: uppercase; color: #86efac; font-weight: 800;">🌟 Suggested Medicine for Your Symptoms</div>
+              <div style="font-size: 20px; font-weight: 800; color: #ffffff; margin: 6px 0;">
+                💊 {top_med.get('name')} ({top_med.get('dosage')} | {top_med.get('timing')})
+              </div>
+              <div style="color: #cbd5e1; font-size: 14px;">
+                <strong>Target Condition:</strong> {top_med.get('for_disease')} &nbsp;|&nbsp;
+                <strong>Guidance:</strong> {top_med.get('instructions')}
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     # Inferred Condition Banner
     if candidate_diseases:
