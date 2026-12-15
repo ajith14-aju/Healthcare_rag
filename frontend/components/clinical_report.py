@@ -10,7 +10,6 @@ def render_clinical_report_view(result: Dict[str, Any]):
     safe_meds = result.get("recommended_medications", [])
     contraindications = result.get("contraindications", [])
     interactions = result.get("drug_interactions", [])
-    vector_context = result.get("vector_context", [])
 
     st.markdown("### 📋 LLM Model Clinical Judgment & Prescription Schedule")
 
@@ -175,14 +174,3 @@ def render_clinical_report_view(result: Dict[str, Any]):
             )
     else:
         st.warning("No standard medications met safe clearance criteria. Please consult a licensed clinician for individualized therapy.")
-
-    # -------------------------------------------------------------
-    # VECTOR RAG EVIDENCE
-    # -------------------------------------------------------------
-    st.markdown("---")
-    with st.expander("📚 View Supporting Clinical Guidelines (Vector Retrieval Evidence)"):
-        st.caption("These evidence chunks were retrieved from medical monographs using cosine semantic similarity:")
-        for idx, chunk in enumerate(vector_context):
-            st.markdown(f"**[{idx+1}] {chunk.get('title')}** (Similarity: `{chunk.get('similarity_score')}`)")
-            st.text(chunk.get("content"))
-            st.markdown("---")
