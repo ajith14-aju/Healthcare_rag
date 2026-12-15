@@ -160,29 +160,15 @@ with st.sidebar:
             "Select LLM Reasoning Engine:",
             options=[
                 "OpenAI (GPT-4o-mini)",
-                "Google Gemini (Gemini 2.5 Flash)",
-                "DeepSeek-R1 (Clinical Reasoning Specialist)",
-                "BioMistral / BioGPT (Biomedical Foundation LLM)",
-                "Auto (Best Available)"
+                "Google Gemini (Gemini 2.5 Flash)"
             ],
             index=0
         )
         provider_map = {
             "OpenAI (GPT-4o-mini)": "openai",
-            "Google Gemini (Gemini 2.5 Flash)": "gemini",
-            "DeepSeek-R1 (Clinical Reasoning Specialist)": "deepseek",
-            "BioMistral / BioGPT (Biomedical Foundation LLM)": "biogpt",
-            "Auto (Best Available)": "auto"
+            "Google Gemini (Gemini 2.5 Flash)": "gemini"
         }
         selected_provider = provider_map[llm_provider_choice]
-
-        custom_key = st.text_input(
-            "API Key (Optional / Overrides .env):",
-            type="password",
-            value=st.session_state.get("custom_llm_api_key", ""),
-            help="Optional: Enter OpenAI (sk-...) or Gemini (AIza...) key to invoke cloud API. If left empty, the system runs the model's dedicated clinical reasoning engine locally."
-        )
-        st.session_state["custom_llm_api_key"] = custom_key
     else:
         st.info("👋 Please Sign In or Register to access personalized consultations and medical graph history.")
 
@@ -309,7 +295,7 @@ else:
     # TAB: AUTOMATED CLINICAL ENTITY & RELATIONSHIP EXTRACTOR (OBJECTIVE 3)
     # ---------------------------------------------------------
     with app_tab_extract:
-        st.subheader("📄 Automated Medical Entity & Relationship Extractor (Objective 3)")
+        st.subheader("📄 Automated Medical Entity & Relationship Extractor")
         st.markdown(
             "Upload a clinical document (**PDF** or **JPEG**) or paste raw unstructured clinical text / EHR notes. "
             "The system extracts the text and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**, "
