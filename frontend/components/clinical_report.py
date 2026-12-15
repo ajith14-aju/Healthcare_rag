@@ -11,7 +11,6 @@ def render_clinical_report_view(result: Dict[str, Any]):
     contraindications = result.get("contraindications", [])
     interactions = result.get("drug_interactions", [])
     vector_context = result.get("vector_context", [])
-    ai_report = result.get("ai_report", "")
 
     st.markdown("### 📋 LLM Model Clinical Judgment & Prescription Schedule")
 
