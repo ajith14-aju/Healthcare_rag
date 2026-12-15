@@ -191,10 +191,9 @@ else:
             height=0
         )
 
-    app_tab1, app_tab_extract, app_tab2, app_tab_eval, app_tab3 = st.tabs([
+    app_tab1, app_tab_extract, app_tab_eval, app_tab3 = st.tabs([
         "🩺 New Clinical Consultation",
         "📄 Auto-Extract from Clinical Documents",
-        "🕸️ Explore Master Knowledge Graph",
         "📈 Performance & Accuracy Evaluation",
         "🕒 Consultation History"
     ])
@@ -400,42 +399,6 @@ else:
                     render_graph_view(doc_res["graph_html"], doc_res["graph_data"])
                 with r_tab:
                     render_clinical_report_view(doc_res)
-
-    # ---------------------------------------------------------
-    # TAB 2: MASTER KNOWLEDGE GRAPH EXPLORER
-    # ---------------------------------------------------------
-    with app_tab2:
-        st.subheader("🕸️ Master Healthcare Knowledge Graph")
-        st.write("Browse the interconnected ontology of medical diseases, symptoms, medications, risk factors, and safety rules.")
-
-        kg_data = {
-            "nodes": [
-                {
-                    "id": n,
-                    "label": n,
-                    "color": knowledge_graph.graph.nodes[n].get("color", "#3498db"),
-                    "group": knowledge_graph.graph.nodes[n].get("type", "Entity"),
-                    "shape": knowledge_graph.graph.nodes[n].get("shape", "dot"),
-                    "size": knowledge_graph.graph.nodes[n].get("size", 20),
-                    "title": f"Type: {knowledge_graph.graph.nodes[n].get('type')}"
-                }
-                for n in knowledge_graph.graph.nodes()
-            ],
-            "edges": [
-                {
-                    "from": u,
-                    "to": v,
-                    "label": knowledge_graph.graph.edges[u, v, k].get("label", ""),
-                    "color": {"color": knowledge_graph.graph.edges[u, v, k].get("color", "#95a5a6")},
-                    "dashes": knowledge_graph.graph.edges[u, v, k].get("dashes", False),
-                    "arrows": "to"
-                }
-                for u, v, k in knowledge_graph.graph.edges(keys=True)
-            ]
-        }
-        master_html = generate_interactive_graph_html(kg_data, height="650px", title="Master Healthcare Knowledge Graph")
-        import streamlit.components.v1 as components
-        components.html(master_html, height=670, scrolling=False)
 
     # ---------------------------------------------------------
     # TAB: PERFORMANCE & ACCURACY EVALUATION (METHODOLOGY STEP 7)
