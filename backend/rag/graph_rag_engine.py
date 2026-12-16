@@ -97,6 +97,7 @@ class HealthcareGraphRAGEngine:
             "recommended_medications": llm_output.get("recommended_medications", []),
             "contraindications": llm_output.get("contraindications", []),
             "drug_interactions": llm_output.get("drug_interactions", []),
+            "lifestyle_guidance": llm_output.get("lifestyle_guidance", {}),
             "vector_context": vector_chunks,
             "ai_report": llm_output.get("llm_report", ""),
             "llm_report": llm_output.get("llm_report", ""),

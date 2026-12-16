@@ -208,7 +208,7 @@ class HealthcareKnowledgeGraph:
                 if key in s_low and mapped not in normalized_symptoms:
                     normalized_symptoms.append(mapped)
 
-        stop_words = {"pain", "ache", "burning", "severe", "acute", "mild", "high", "low", "feeling", "in", "of", "the", "and"}
+        stop_words = {"pain", "ache", "burning", "weight", "severe", "acute", "mild", "high", "low", "feeling", "in", "of", "the", "and"}
         candidates = []
 
         for disease in self.raw_data.get("diseases", []):

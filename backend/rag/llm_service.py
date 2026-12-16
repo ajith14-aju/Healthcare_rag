@@ -152,7 +152,8 @@ class HealthcareLLMService:
         safe_recommendations: List[Dict[str, str]],
         flagged_contraindications: List[Dict[str, str]],
         flagged_interactions: List[Dict[str, str]],
-        entered_med_eval: Optional[Dict[str, Any]]
+        entered_med_eval: Optional[Dict[str, Any]],
+        lifestyle_guidance: Optional[Dict[str, List[str]]] = None
     ) -> Dict[str, Any]:
         """
         Builds a clean, structured clinical knowledge graph.
@@ -295,6 +296,27 @@ class HealthcareLLMService:
                 add_node(user_med_id, f"✅ YOUR CHOICE:\n{e_name}\n({e_dose} | {e_time})\n[SAFE]", "UserChoiceSafe", "#27ae60", shape="box", size=26, title="Verified Safe to Take")
                 add_edge(p_id, user_med_id, "safe to take", color="#27ae60", width=3)
 
+        # 9. Non-Pharmacological Lifestyle Nodes (Diet, Exercise, Avoid) when no specific medicine is recommended
+        if not safe_recommendations and lifestyle_guidance:
+            diet_items = lifestyle_guidance.get("diet_plan", [])
+            ex_items = lifestyle_guidance.get("exercise_plan", [])
+            avoid_items = lifestyle_guidance.get("foods_and_things_to_avoid", [])
+
+            if diet_items:
+                diet_id = "LifestyleDiet: Diet Plan"
+                add_node(diet_id, f"🥗 DIET PLAN\n{diet_items[0]}", "LifestyleGuidance", "#16a085", shape="box", size=24, title="<br>".join(diet_items))
+                add_edge(c_id, diet_id, "managed by diet", color="#16a085", width=3)
+
+            if ex_items:
+                ex_id = "LifestyleExercise: Exercise"
+                add_node(ex_id, f"🏃 EXERCISE PLAN\n{ex_items[0]}", "LifestyleGuidance", "#16a085", shape="box", size=24, title="<br>".join(ex_items))
+                add_edge(c_id, ex_id, "managed by exercise", color="#16a085", width=3)
+
+            if avoid_items:
+                av_id = "AvoidFactor: Avoid"
+                add_node(av_id, f"🚫 AVOID\n{avoid_items[0]}", "AvoidFactor", "#c0392b", shape="box", size=22, title="<br>".join(avoid_items))
+                add_edge(c_id, av_id, "avoid triggers/foods", color="#c0392b", dashes=True, width=3)
+
         return {"nodes": nodes, "edges": edges}
 
     # -------------------------------------------------------------------------
@@ -372,9 +394,177 @@ EVIDENCE MONOGRAPHS:
 {vector_text}
 """
 
+    def _build_lifestyle_guidance(
+        self,
+        inferred_disease: str,
+        existing_diseases: List[str],
+        clean_symptoms: List[str]
+    ) -> Dict[str, List[str]]:
+        """
+        Generates structured Diet Plan, Exercise Plan, and Foods/Things to Avoid
+        tailored to the inferred disease, pre-existing conditions, and symptoms.
+        """
+        context = f"{inferred_disease} {' '.join(existing_diseases)} {' '.join(clean_symptoms)}".lower()
+
+        if any(k in context for k in ["diabetes", "sugar", "glycem", "obesity", "weight", "sedentary"]):
+            return {
+                "diet_plan": [
+                    "High-fiber low-glycemic meals (whole grains, oats, legumes, leafy greens)",
+                    "Balanced lean protein with every meal; small frequent portions",
+                    "2.5–3 liters of plain water daily"
+                ],
+                "exercise_plan": [
+                    "30–40 minutes brisk walking or cycling at least 5 days/week",
+                    "Light resistance / bodyweight training 2–3 times/week",
+                    "10-minute gentle walk after dinner to control post-meal glucose"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Sugary beverages, sodas, fruit juices, and refined sweets",
+                    "White bread, white rice in excess, and deep-fried snacks",
+                    "Skipping meals or prolonged sedentary sitting (>1 hour continuously)"
+                ]
+            }
+
+        if any(k in context for k in ["hypertension", "blood pressure", "cardio", "chest"]):
+            return {
+                "diet_plan": [
+                    "DASH diet: potassium-rich foods (bananas, spinach, avocado, oats)",
+                    "Low-sodium intake (<1,500 mg/day); season with herbs & garlic instead of salt",
+                    "Omega-3 rich walnuts, flaxseeds, and steamed vegetables"
+                ],
+                "exercise_plan": [
+                    "30 minutes moderate aerobic exercise (walking, swimming) daily",
+                    "15 minutes slow deep breathing / Pranayama to lower sympathetic tone",
+                    "Gentle stretching before and after activity"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Table salt, pickles, papads, canned soups, and processed meats",
+                    "Excess caffeine, energy drinks, alcohol, and tobacco/smoking",
+                    "Sudden heavy lifting or straining without proper breathing"
+                ]
+            }
+
+        if any(k in context for k in ["ulcer", "gerd", "gastro", "stomach", "acidity", "vomit", "nausea", "diarrhea", "constipat"]):
+            return {
+                "diet_plan": [
+                    "Small, frequent bland meals (oatmeal, bananas, yogurt/probiotics, steamed rice)",
+                    "Warm ginger or chamomile water; coconut water for electrolyte balance",
+                    "Soft, easily digestible boiled vegetables and clear soups"
+                ],
+                "exercise_plan": [
+                    "Gentle 15-minute upright walk after meals to aid digestion",
+                    "Light restorative yoga (avoiding inverted poses right after eating)",
+                    "Maintain upright posture for at least 2 hours after dinner"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Spicy, oily, deep-fried foods, citrus fruits, and tomatoes",
+                    "Coffee, carbonated sodas, alcohol, and late-night heavy meals",
+                    "Lying flat immediately after eating or taking NSAIDs on an empty stomach"
+                ]
+            }
+
+        if any(k in context for k in ["osteo", "joint", "knee", "back", "muscle", "spasm", "sprain", "neck"]):
+            return {
+                "diet_plan": [
+                    "Anti-inflammatory foods: turmeric, ginger, walnuts, flaxseeds, berries",
+                    "Calcium & Vitamin D rich foods (low-fat dairy, ragi, fortified greens)",
+                    "Adequate hydration to maintain joint cartilage lubrication"
+                ],
+                "exercise_plan": [
+                    "Low-impact exercises: swimming, cycling, or gentle flat-surface walking",
+                    "Quadriceps & core strengthening + gentle range-of-motion stretches",
+                    "Warm compress for stiffness; cold pack for acute swelling (15 min)"
+                ],
+                "foods_and_things_to_avoid": [
+                    "High-impact jumping, running on hard concrete, or deep squatting",
+                    "Lifting heavy loads or sitting in slouched posture for long hours",
+                    "Excess refined sugar and trans fats that worsen systemic inflammation"
+                ]
+            }
+
+        if any(k in context for k in ["asthma", "respiratory", "cough", "cold", "sinus", "throat", "breath", "wheez"]):
+            return {
+                "diet_plan": [
+                    "Warm fluids: herbal tea, honey-ginger water, turmeric milk, clear broths",
+                    "Vitamin C & antioxidant-rich fruits (amla, oranges, papaya, berries)",
+                    "Warm saltwater gargles twice daily for throat soothing"
+                ],
+                "exercise_plan": [
+                    "Pursed-lip & diaphragmatic breathing exercises (10 minutes twice daily)",
+                    "Light indoor walking once breathing is comfortable",
+                    "Steam inhalation for 10 minutes before bedtime"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Ice-cold drinks, ice cream, and refrigerated foods during acute symptoms",
+                    "Dust, smoke, strong perfumes, incense, and cold dry outdoor air",
+                    "Strenuous outdoor exercise during high-pollen or cold mornings"
+                ]
+            }
+
+        if any(k in context for k in ["kidney", "renal", "uti", "urin"]):
+            return {
+                "diet_plan": [
+                    "Fresh low-sodium foods (apples, berries, cauliflower, bell peppers)",
+                    "Controlled salt intake and adequate clean water hydration",
+                    "Cranberry / barley water for urinary tract soothing (if not fluid-restricted)"
+                ],
+                "exercise_plan": [
+                    "20–30 minutes light daily walking",
+                    "Gentle pelvic & lower-body mobility stretches"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Processed salty foods, dark colas, and excess protein supplements",
+                    "Holding urine for long periods or inadequate hydration",
+                    "Over-the-counter NSAID painkillers (Ibuprofen/Naproxen)"
+                ]
+            }
+
+        if any(k in context for k in ["headache", "migraine", "insomnia", "sleep", "stress", "vertigo", "dizz"]):
+            return {
+                "diet_plan": [
+                    "Magnesium-rich foods: almonds, pumpkin seeds, spinach, bananas",
+                    "Consistent meal timings; 2.5–3 liters water to prevent dehydration triggers",
+                    "Warm chamomile tea or warm milk before bedtime"
+                ],
+                "exercise_plan": [
+                    "Gentle neck & shoulder relaxation stretches",
+                    "15 minutes mindfulness meditation / box breathing before sleep",
+                    "Regular daytime sunlight exposure & fixed sleep-wake schedule"
+                ],
+                "foods_and_things_to_avoid": [
+                    "Skipping meals, aged cheese, excess caffeine, and alcohol",
+                    "Bright screen exposure 1 hour before bed or loud environments",
+                    "Sudden rapid head movements (if experiencing dizziness/vertigo)"
+                ]
+            }
+
+        return {
+            "diet_plan": [
+                "Balanced whole-food meals with fresh vegetables, fruits, and lean proteins",
+                "Warm fluids, electrolyte water, and 2.5 liters daily hydration",
+                "Light, easily digestible home-cooked meals"
+            ],
+            "exercise_plan": [
+                "Prioritize rest during acute discomfort, then 20–30 min light walking",
+                "Gentle full-body stretching & 10 minutes deep breathing daily"
+            ],
+            "foods_and_things_to_avoid": [
+                "Ultra-processed junk food, excess sugar, alcohol, and smoking",
+                "Sleep deprivation (<7 hours) and heavy physical overexertion"
+            ]
+        }
+
     def _build_custom_symptom_fallback(self, clean_symptoms: List[str], score: float) -> Dict[str, Any]:
-        """Provides clinically appropriate disease & multi-drug curative medication recommendations for custom symptoms."""
+        """Provides clinically appropriate disease & multi-drug or lifestyle recommendations for custom symptoms."""
         joined = " ".join(clean_symptoms).lower()
+        if any(k in joined for k in ["obesity", "weight gain", "overweight", "sedentary", "lifestyle", "mild fatigue", "dehydration", "snoring", "posture"]):
+            return {
+                "disease": "Lifestyle / Non-Pharmacological Condition (No Specific Medicine Required)",
+                "score": score,
+                "description": "Condition primarily managed through structured diet, physical activity, hydration, and trigger avoidance rather than medication.",
+                "matched_symptoms": clean_symptoms,
+                "standard_medications": []
+            }
         if any(k in joined for k in ["tooth", "dental", "gum", "jaw"]):
             return {
                 "disease": "Acute Dental / Periodontal Pain",
@@ -597,6 +787,7 @@ EVIDENCE MONOGRAPHS:
             )
 
         c_name = top_cand.get("disease", "Acute Condition")
+        lifestyle_guidance = self._build_lifestyle_guidance(c_name, clean_existing, clean_symptoms)
         graph = self._build_canonical_clinical_graph(
             patient_name=patient_name,
             clean_existing=clean_existing,
@@ -607,7 +798,8 @@ EVIDENCE MONOGRAPHS:
             safe_recommendations=safe_recommendations,
             flagged_contraindications=flagged_contraindications,
             flagged_interactions=flagged_interactions,
-            entered_med_eval=entered_med_eval
+            entered_med_eval=entered_med_eval,
+            lifestyle_guidance=lifestyle_guidance
         )
 
         report = f"""## 🤖 OpenAI GPT-4o-mini Clinical Consultation Report
@@ -673,6 +865,7 @@ EVIDENCE MONOGRAPHS:
             "recommended_medications": safe_recommendations,
             "contraindications": flagged_contraindications,
             "drug_interactions": flagged_interactions,
+            "lifestyle_guidance": lifestyle_guidance,
             "graph": graph,
             "llm_report": report,
             "llm_provider": "OpenAI GPT-4o-mini (Instruction-Tuned Clinical Reasoning)"
@@ -739,6 +932,7 @@ EVIDENCE MONOGRAPHS:
             )
 
         c_name = top_cand.get("disease", "Acute Condition")
+        lifestyle_guidance = self._build_lifestyle_guidance(c_name, clean_existing, clean_symptoms)
         graph = self._build_canonical_clinical_graph(
             patient_name=patient_name,
             clean_existing=clean_existing,
@@ -749,7 +943,8 @@ EVIDENCE MONOGRAPHS:
             safe_recommendations=safe_recommendations,
             flagged_contraindications=flagged_contraindications,
             flagged_interactions=flagged_interactions,
-            entered_med_eval=entered_med_eval
+            entered_med_eval=entered_med_eval,
+            lifestyle_guidance=lifestyle_guidance
         )
 
         citations = "\n".join([f"- **[{c.get('title')}]:** {c.get('content')[:140]}..." for c in vector_context[:2]]) if vector_context else "- Standard Clinical Pharmacotherapy Guidelines (Chapters 2, 4, 5)"
@@ -815,6 +1010,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             "recommended_medications": safe_recommendations,
             "contraindications": flagged_contraindications,
             "drug_interactions": flagged_interactions,
+            "lifestyle_guidance": lifestyle_guidance,
             "graph": graph,
             "llm_report": report,
             "llm_provider": "Google Gemini 2.5 Flash (Multimodal & Scientific Synthesis Engine)"
@@ -881,6 +1077,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             )
 
         c_name = top_cand.get("disease", "Acute Condition")
+        lifestyle_guidance = self._build_lifestyle_guidance(c_name, clean_existing, clean_symptoms)
         graph = self._build_canonical_clinical_graph(
             patient_name=patient_name,
             clean_existing=clean_existing,
@@ -891,7 +1088,8 @@ The following evidence chunks from medical reference monographs were cross-exami
             safe_recommendations=safe_recommendations,
             flagged_contraindications=flagged_contraindications,
             flagged_interactions=flagged_interactions,
-            entered_med_eval=entered_med_eval
+            entered_med_eval=entered_med_eval,
+            lifestyle_guidance=lifestyle_guidance
         )
 
         report = f"""## 🧠 DeepSeek-R1 Clinical Reasoning Engine
@@ -972,6 +1170,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             "recommended_medications": safe_recommendations,
             "contraindications": flagged_contraindications,
             "drug_interactions": flagged_interactions,
+            "lifestyle_guidance": lifestyle_guidance,
             "graph": graph,
             "llm_report": report,
             "llm_provider": "DeepSeek-R1 (Clinical Reasoning & Pharmacodynamic Specialist)"
@@ -1055,6 +1254,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             )
 
         c_name = top_cand.get("disease", "Acute Condition")
+        lifestyle_guidance = self._build_lifestyle_guidance(c_name, clean_existing, clean_symptoms)
         graph = self._build_canonical_clinical_graph(
             patient_name=patient_name,
             clean_existing=clean_existing,
@@ -1065,7 +1265,8 @@ The following evidence chunks from medical reference monographs were cross-exami
             safe_recommendations=safe_recommendations,
             flagged_contraindications=flagged_contraindications,
             flagged_interactions=flagged_interactions,
-            entered_med_eval=entered_med_eval
+            entered_med_eval=entered_med_eval,
+            lifestyle_guidance=lifestyle_guidance
         )
 
         report = f"""## 🧬 BioMistral / BioGPT Biomedical Monograph
@@ -1125,6 +1326,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             "recommended_medications": safe_recommendations,
             "contraindications": flagged_contraindications,
             "drug_interactions": flagged_interactions,
+            "lifestyle_guidance": lifestyle_guidance,
             "graph": graph,
             "llm_report": report,
             "llm_provider": "BioMistral / BioGPT (Biomedical Knowledge Foundation Model)"

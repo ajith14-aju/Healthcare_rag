@@ -14,6 +14,8 @@ LEGEND_CONFIG = {
     "UserChoiceRisk": {"color": "#e74c3c", "shape": "box", "size": 26},
     "UserChoiceSafe": {"color": "#27ae60", "shape": "box", "size": 26},
     "SuggestedAlternative": {"color": "#2ecc71", "shape": "box", "size": 26},
+    "LifestyleGuidance": {"color": "#16a085", "shape": "box", "size": 24},
+    "AvoidFactor": {"color": "#c0392b", "shape": "box", "size": 22},
 }
 
 # Regex transformations to remove any model names from nodes and edges
@@ -96,6 +98,10 @@ def normalize_and_sanitize_graph(graph_data: Dict[str, Any]) -> Dict[str, Any]:
             norm_grp = "UserChoiceSafe"
         elif any(k in low_grp or k in low_lbl or k in low_id for k in ["alternative", "substitute"]):
             norm_grp = "SuggestedAlternative"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["lifestyle", "diet", "exercise"]):
+            norm_grp = "LifestyleGuidance"
+        elif any(k in low_grp or k in low_lbl or k in low_id for k in ["avoidfactor", "avoid"]):
+            norm_grp = "AvoidFactor"
         elif any(k in low_grp or k in low_lbl or k in low_id for k in ["blocked", "contraindicated", "interacting"]):
             norm_grp = "BlockedMedication"
         elif any(k in low_grp or k in low_lbl or k in low_id for k in ["recommended", "prescribed", "safe med"]):
@@ -235,6 +241,7 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
     <div class="legend-item"><span class="legend-color" style="background:#c0392b;"></span> Blocked / Contraindicated</div>
     <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> 🚨 Your Choice (Risk Detected)</div>
     <div class="legend-item"><span class="legend-color" style="background:#2ecc71;"></span> 🌟 Suggested Best Alternative</div>
+    <div class="legend-item"><span class="legend-color" style="background:#16a085;"></span> 🥗 Diet & Exercise Plan</div>
   </div>
 
   <div id="mynetwork"></div>

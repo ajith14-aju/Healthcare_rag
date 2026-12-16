@@ -191,4 +191,52 @@ def render_clinical_report_view(result: Dict[str, Any]):
                 unsafe_allow_html=True
             )
     else:
-        st.warning("No standard medications met safe clearance criteria. Please consult a licensed clinician for individualized therapy.")
+        st.info(
+            "💡 **No specific medication is required for this condition.** "
+            "Follow the personalized **Diet Plan**, **Exercise**, and **Foods / Things to Avoid** guidance below."
+        )
+
+    # -------------------------------------------------------------
+    # LIFESTYLE, DIET PLAN, EXERCISE & THINGS/FOODS TO AVOID
+    # -------------------------------------------------------------
+    lifestyle = result.get("lifestyle_guidance", {})
+    if lifestyle:
+        st.markdown("---")
+        st.markdown("#### 🥗 Diet Plan, Exercise & Things / Foods to Avoid")
+        col_d, col_e, col_a = st.columns(3)
+
+        with col_d:
+            diet_items = "".join([f"<li style='margin-bottom:6px;'>{item}</li>" for item in lifestyle.get("diet_plan", [])])
+            st.markdown(
+                f"""
+                <div style="background:#0f172a; border:1px solid #10b981; border-radius:10px; padding:14px 16px; height:100%;">
+                  <div style="font-size:14px; font-weight:700; color:#34d399; margin-bottom:8px;">🥗 Recommended Diet Plan</div>
+                  <ul style="color:#cbd5e1; font-size:13px; margin:0; padding-left:18px;">{diet_items}</ul>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        with col_e:
+            ex_items = "".join([f"<li style='margin-bottom:6px;'>{item}</li>" for item in lifestyle.get("exercise_plan", [])])
+            st.markdown(
+                f"""
+                <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:10px; padding:14px 16px; height:100%;">
+                  <div style="font-size:14px; font-weight:700; color:#38bdf8; margin-bottom:8px;">🏃 Exercise & Activity</div>
+                  <ul style="color:#cbd5e1; font-size:13px; margin:0; padding-left:18px;">{ex_items}</ul>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+        with col_a:
+            avoid_items = "".join([f"<li style='margin-bottom:6px;'>{item}</li>" for item in lifestyle.get("foods_and_things_to_avoid", [])])
+            st.markdown(
+                f"""
+                <div style="background:#0f172a; border:1px solid #ef4444; border-radius:10px; padding:14px 16px; height:100%;">
+                  <div style="font-size:14px; font-weight:700; color:#f87171; margin-bottom:8px;">🚫 Foods & Things to Avoid</div>
+                  <ul style="color:#cbd5e1; font-size:13px; margin:0; padding-left:18px;">{avoid_items}</ul>
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
