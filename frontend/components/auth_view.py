@@ -53,17 +53,6 @@ def render_auth_view():
                     finally:
                         db.close()
 
-        # Demo Fast-Login Option for rapid testing
-        st.markdown("---")
-        st.markdown("**Quick Demo Access:**")
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("🚀 Fast Login as 'Patient with Hypertension'"):
-                _auto_login_or_create("hypertension_patient", "Ajith Kumar", 52, "Male", "Hypertension", "Lisinopril", "10 mg", "Morning")
-        with col2:
-            if st.button("🚀 Fast Login as 'Patient with Peptic Ulcer'"):
-                _auto_login_or_create("ulcer_patient", "Sarah Jenkins", 44, "Female", "Peptic Ulcer Disease", "Omeprazole", "20 mg", "Morning")
-
     # --- TAB 2: REGISTER ---
     with auth_tab2:
         st.subheader("📝 Create a New Patient Account")
@@ -126,48 +115,3 @@ def render_auth_view():
                             st.rerun()
                     finally:
                         db.close()
-
-def _auto_login_or_create(username: str, full_name: str, age: int, gender: str, default_disease: str, default_med: str, dosage: str, timing: str):
-    db = SessionLocal()
-    try:
-        user = db.query(User).filter(User.username == username).first()
-        if not user:
-            hashed = hash_password("demo12345")
-            user = User(
-                username=username,
-                password_hash=hashed,
-                full_name=full_name,
-                age=age,
-                gender=gender
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-
-        token = create_access_token({"user_id": user.id, "sub": user.username})
-        st.session_state["user"] = {
-            "id": user.id,
-            "username": user.username,
-            "full_name": user.full_name,
-            "age": user.age,
-            "gender": user.gender,
-            "token": token
-        }
-        # Prepopulate demo medical state
-        st.session_state["has_prior_disease"] = "Yes"
-        st.session_state["selected_diseases"] = [default_disease]
-        st.session_state["current_meds_list"] = [{
-            "name": default_med,
-            "dosage": dosage,
-            "timing": timing,
-            "associated_disease": default_disease
-        }]
-        st.session_state["consultation_view"] = "intake"
-        st.session_state["intake_step"] = "pre_existing"
-        st.session_state.pop("prior_disease_radio", None)
-        st.session_state.pop("last_analysis_result", None)
-        st.session_state["just_signed_in"] = True
-        st.success(f"Logged in as {full_name}")
-        st.rerun()
-    finally:
-        db.close()

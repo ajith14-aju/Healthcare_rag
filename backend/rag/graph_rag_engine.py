@@ -30,7 +30,7 @@ class HealthcareGraphRAGEngine:
         user_query: Optional[str] = None,
         entered_symptom_medication: Optional[Dict[str, str]] = None, # {"name", "dosage", "timing"}
         custom_api_key: Optional[str] = None,
-        llm_provider: str = "auto"
+        llm_provider: str = "ollama"
     ) -> Dict[str, Any]:
         """
         Executes complete LLM-driven Graph RAG pipeline:

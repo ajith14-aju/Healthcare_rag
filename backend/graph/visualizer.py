@@ -167,37 +167,38 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
     body {{
       margin: 0;
       padding: 0;
-      background: #0f172a;
+      background: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #e2e8f0;
+      color: #0f172a;
       overflow: hidden;
     }}
     #mynetwork {{
       width: 100%;
       height: {height};
-      background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
-      border: 1px solid #334155;
+      background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f0fdfa 65%, #e0f2fe 100%);
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
     }}
     .legend-panel {{
       position: absolute;
       top: 15px;
       left: 15px;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
       padding: 12px 18px;
       border-radius: 10px;
-      border: 1px solid #334155;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
       font-size: 12px;
       z-index: 1000;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
       max-width: 260px;
     }}
     .legend-title {{
       font-weight: 700;
       margin-bottom: 8px;
       font-size: 13px;
-      color: #38bdf8;
+      color: #0f766e;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }}
@@ -215,15 +216,15 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
       flex-shrink: 0;
     }}
     .vis-network div.vis-navigation div.vis-button {{
-      background-color: #f1f5f9 !important;
-      border: 2px solid #38bdf8 !important;
+      background-color: #ffffff !important;
+      border: 2px solid #0d9488 !important;
       border-radius: 50% !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
-      opacity: 0.94 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15) !important;
+      opacity: 0.96 !important;
       z-index: 1001 !important;
     }}
     .vis-network div.vis-navigation div.vis-button:hover {{
-      background-color: #38bdf8 !important;
+      background-color: #ccfbf1 !important;
       opacity: 1 !important;
     }}
   </style>
@@ -237,7 +238,7 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
     <div class="legend-item"><span class="legend-color" style="background:#2980b9;"></span> Current Medication (Dose & Time)</div>
     <div class="legend-item"><span class="legend-color" style="background:#f39c12;"></span> New Symptom Reported</div>
     <div class="legend-item"><span class="legend-color" style="background:#d35400;"></span> Inferred Disease Match</div>
-    <div class="legend-item"><span class="legend-color" style="background:#27ae60;"></span> Safe Recommended Medication</div>
+    <div class="legend-item"><span class="legend-color" style="background:#27ae60;"></span> Results Safe</div>
     <div class="legend-item"><span class="legend-color" style="background:#c0392b;"></span> Blocked / Contraindicated</div>
     <div class="legend-item"><span class="legend-color" style="background:#e74c3c;"></span> 🚨 Your Choice (Risk Detected)</div>
     <div class="legend-item"><span class="legend-color" style="background:#2ecc71;"></span> 🌟 Suggested Best Alternative</div>
@@ -281,11 +282,11 @@ def generate_interactive_graph_html(graph_data: Dict[str, Any], height: str = "6
       }},
       edges: {{
         font: {{
-          color: '#e2e8f0',
+          color: '#0f172a',
           size: 11,
           face: 'system-ui, -apple-system, sans-serif',
           align: 'middle',
-          background: 'rgba(15, 23, 42, 0.88)',
+          background: 'rgba(255, 255, 255, 0.92)',
           strokeWidth: 0
         }},
         smooth: {{

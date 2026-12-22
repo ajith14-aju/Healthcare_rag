@@ -25,8 +25,8 @@ class PatientConsultationRequest(BaseModel):
     new_symptoms: List[str] = [] # newly developed symptoms
     user_query: Optional[str] = None
     entered_symptom_medication: Optional[MedicationItem] = None # medicine patient is taking/planning to take for new symptom
-    custom_api_key: Optional[str] = None # optional OpenAI / Gemini API key
-    llm_provider: Optional[str] = "auto" # "auto", "openai", "gemini", or "local"
+    custom_api_key: Optional[str] = None
+    llm_provider: Optional[str] = "ollama" # "ollama" (default) or "local"
 
 @router.post("/analyze")
 def analyze_patient_case(

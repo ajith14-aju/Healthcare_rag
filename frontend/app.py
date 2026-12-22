@@ -7,6 +7,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import json
+import time
 import streamlit as st
 
 # Streamlit Page Setup - MUST BE THE FIRST STREAMLIT INVOCATION
@@ -32,7 +33,7 @@ from backend.database.session import init_db
 # Initialize database
 init_db()
 
-# Apply styling
+# Apply Light Clinical Healthcare styling
 st.markdown(get_custom_css(), unsafe_allow_html=True)
 
 @st.dialog("👤 Patient Profile & Medical Details")
@@ -121,6 +122,48 @@ def show_user_profile_dialog(user_dict: dict):
     finally:
         db.close()
 
+
+@st.dialog("📖 How Healthcare Graph RAG Works & User Guide", width="large")
+def show_instructions_dialog():
+    """Displays system architecture explanation and end-user instructions."""
+    st.markdown(
+        "**Healthcare Graph RAG** is an AI-powered clinical decision-support system that connects "
+        "patient medical history, clinical pharmacology monographs, and Knowledge Graph reasoning "
+        "to evaluate medication safety and generate interactive clinical reports."
+    )
+
+    st.markdown("---")
+    st.markdown("#### ⚙️ How Our System Works")
+    st.markdown(
+        """
+        1. **Patient Intake:** Collects your pre-existing conditions, active medications (with dosages & `Morning` / `Noon` / `Night` schedules), newly reported symptoms, and any planned medication.
+        2. **Hybrid Retrieval (Vector + Knowledge Graph):** Searches clinical pharmacology monographs using TF-IDF cosine similarity while loading structured disease, symptom, and drug relationships from the medical ontology.
+        3. **LLM Clinical Safety Cross-Check:** Evaluates candidate drugs against your pre-existing conditions and active medications to detect contraindications and drug–drug interactions.
+        4. **Interactive Knowledge Graph & Report:** Renders a color-coded `Vis.js` Knowledge Graph (red dashed edges for risks/conflicts, green edges for safe alternatives) alongside a structured prescription and lifestyle report.
+        """
+    )
+
+    st.markdown("#### 🌟 How It Helps End Users")
+    st.markdown(
+        """
+        - **Prevents Harmful Medication Conflicts:** Flags if a planned drug conflicts with an existing condition (e.g., NSAIDs with Hypertension or Peptic Ulcers) or an active medication.
+        - **Suggests Safer Alternatives:** Recommends safer replacement therapies with structured `Morning`, `Noon`, and `Night` dosage schedules.
+        - **Visual Explainability:** Lets patients and clinicians visually trace *why* a medication is flagged or approved instead of relying on black-box text.
+        - **Auto-Extract from Clinical Documents:** Converts uploaded PDFs, JPEGs, or raw doctor notes into structured entities and an interactive Knowledge Graph.
+        - **Saved Consultation History:** Stores past assessments and reports under your profile for easy follow-up.
+        """
+    )
+
+    st.markdown("#### 🧭 How to Get Started")
+    st.markdown(
+        """
+        1. **Sign In or Register** using the form on this page.
+        2. Open **🩺 New Clinical Consultation** to enter your medical history, symptoms, and planned medication, or use **📄 Auto-Extract from Clinical Documents** to analyze a medical report.
+        3. Review the **🕸️ Knowledge Graph Judgment** and **📋 Clinical Prescriptions & Report** tabs, and revisit past checks anytime in **🕒 Consultation History**.
+        """
+    )
+
+
 # -------------------------------------------------------------
 # SIDEBAR
 # -------------------------------------------------------------
@@ -128,8 +171,8 @@ with st.sidebar:
     st.markdown("## 🏥 Healthcare Graph RAG")
     st.caption("Relational & Connected Medical Decision Support")
 
-    # Defaults when not signed in
-    selected_provider = "openai"
+    # Default LLM provider
+    selected_provider = "ollama"
     custom_key = ""
 
     # User Profile card if logged in (clickable to open full user details)
@@ -153,24 +196,10 @@ with st.sidebar:
             if st.button("🚪 Sign Out", use_container_width=True):
                 st.session_state.clear()
                 st.rerun()
-
-        st.markdown("---")
-        st.markdown("### 🧠 LLM Model Settings")
-        llm_provider_choice = st.selectbox(
-            "Select LLM Reasoning Engine:",
-            options=[
-                "OpenAI (GPT-4o-mini)",
-                "Google Gemini (Gemini 2.5 Flash)"
-            ],
-            index=0
-        )
-        provider_map = {
-            "OpenAI (GPT-4o-mini)": "openai",
-            "Google Gemini (Gemini 2.5 Flash)": "gemini"
-        }
-        selected_provider = provider_map[llm_provider_choice]
     else:
         st.info("👋 Please Sign In or Register to access personalized consultations and medical graph history.")
+        if st.button("📖 Instructions & How It Works", use_container_width=True, key="open_instructions_btn"):
+            show_instructions_dialog()
 
     st.markdown("---")
 
@@ -181,6 +210,18 @@ with st.sidebar:
 if not st.session_state.get("user"):
     render_auth_view()
 else:
+    st.markdown(
+        """
+        <div class="healthcare-banner">
+          <div>
+            <div class="healthcare-banner-title">🏥 Healthcare Graph RAG — Clinical Decision Support</div>
+            <div class="healthcare-banner-sub">Connected Patient History, Contraindication Screening &amp; Medication Safety Network</div>
+          </div>
+          <div class="healthcare-status-pill">⚕️ Clinical Safety Active</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     user = st.session_state["user"]
     if st.session_state.pop("just_signed_in", False):
         st.session_state["consultation_view"] = "intake"
@@ -193,7 +234,7 @@ else:
 
     app_tab1, app_tab_extract, app_tab_eval, app_tab3 = st.tabs([
         "🩺 New Clinical Consultation",
-        "📄 Auto-Extract from Clinical Documents",
+        "📄 Upload Document/Clinical Related Text",
         "📈 Performance & Accuracy Evaluation",
         "🕒 Consultation History"
     ])
@@ -212,13 +253,13 @@ else:
                 height=0
             )
 
-            top_left, top_right = st.columns([4, 1.5])
-            with top_left:
-                st.markdown("## 📊 Clinical Judgment & Knowledge Graph Analysis")
-            with top_right:
-                if st.button("⬅️ Back / Edit Intake", use_container_width=True, key="back_to_intake_btn"):
+            col_back, col_title = st.columns([0.6, 11.4])
+            with col_back:
+                if st.button("⬅️", key="back_to_intake_btn", help="Back to Intake"):
                     st.session_state["consultation_view"] = "intake"
                     st.rerun()
+            with col_title:
+                st.markdown("## 📊 Clinical Judgment & Knowledge Graph Analysis")
 
             res = st.session_state["last_analysis_result"]
             view_tab_graph, view_tab_report = st.tabs(["🕸️ Knowledge Graph Judgment", "📋 Clinical Prescriptions & Report"])
@@ -245,7 +286,8 @@ else:
                     st.warning("⚠️ Please select or type at least one new symptom (or upload a clinical PDF document) to analyze.")
                 else:
                     effective_symptoms = form_data["new_symptoms"] or ["General Clinical Review"]
-                    with st.spinner("Prompting LLM Model to construct RAG Knowledge Graph and cross-examine contraindications..."):
+                    with st.spinner("Constructing RAG Knowledge Graph and cross-examining contraindications..."):
+                        t0 = time.perf_counter()
                         result = graph_rag_engine.analyze_patient_case(
                             patient_name=user.get("full_name"),
                             existing_diseases=form_data["existing_diseases"],
@@ -256,6 +298,7 @@ else:
                             custom_api_key=custom_key.strip() if custom_key else None,
                             llm_provider=selected_provider
                         )
+                        st.session_state["last_analysis_latency_ms"] = (time.perf_counter() - t0) * 1000.0
                         st.session_state["last_analysis_result"] = result
 
                         # Save to DB history
@@ -294,7 +337,7 @@ else:
     # TAB: AUTOMATED CLINICAL ENTITY & RELATIONSHIP EXTRACTOR (OBJECTIVE 3)
     # ---------------------------------------------------------
     with app_tab_extract:
-        st.subheader("📄 Automated Medical Entity & Relationship Extractor")
+        st.subheader("📄 Document Based Entity & Relationship Extractor")
         st.markdown(
             "Upload a clinical document (**PDF** or **JPEG**) or paste raw unstructured clinical text / EHR notes. "
             "The system extracts the text and identifies **Diseases, Symptoms, Medications (with Dosages & Schedules), and Relationships**, "

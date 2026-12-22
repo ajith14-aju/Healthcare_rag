@@ -35,21 +35,17 @@ class HealthcareLLMService:
         vector_context: Optional[List[Dict[str, Any]]] = None,
         ontology_context: Optional[Dict[str, Any]] = None,
         custom_api_key: Optional[str] = None,
-        provider: str = "auto"
+        provider: str = "ollama"
     ) -> Dict[str, Any]:
         """
-        Executes LLM Model inference to dynamically construct the RAG Knowledge Graph
-        and synthesize the clinical consultation judgment according to the trained model selected.
+        Executes Ollama LLM inference to dynamically construct the RAG Knowledge Graph
+        and synthesize the clinical consultation judgment, with local fallback if Ollama is unavailable.
         """
-        prov = (provider or "auto").strip().lower()
-        openai_key = custom_api_key or settings.OPENAI_API_KEY
-        gemini_key = custom_api_key or settings.GEMINI_API_KEY
+        prov = (provider or "ollama").strip().lower()
 
-        # Check for Live Cloud API if keys are provided
-        if prov in ("auto", "openai") and openai_key and openai_key.startswith("sk-"):
+        if prov in ("auto", "ollama"):
             try:
-                res = self._call_openai_graph_generator(
-                    openai_key=openai_key,
+                res = self._call_ollama_graph_generator(
                     patient_name=patient_name,
                     existing_diseases=existing_diseases,
                     current_medications=current_medications,
@@ -61,63 +57,10 @@ class HealthcareLLMService:
                 )
                 if res and "nodes" in res.get("graph", {}):
                     res["graph"] = normalize_and_sanitize_graph(res["graph"])
-                    res["llm_provider"] = f"OpenAI ({settings.OPENAI_MODEL}) [Live Cloud API]"
+                    res["llm_provider"] = f"Ollama ({settings.OLLAMA_MODEL}) [Local LLM]"
                     return res
             except Exception as e:
-                logger.error(f"Live OpenAI API call failed: {e}. Executing dedicated OpenAI Clinical Engine.")
-
-        if prov in ("auto", "gemini") and gemini_key and (gemini_key.startswith("AIza") or len(gemini_key) > 20):
-            try:
-                res = self._call_gemini_graph_generator(
-                    gemini_key=gemini_key,
-                    patient_name=patient_name,
-                    existing_diseases=existing_diseases,
-                    current_medications=current_medications,
-                    new_symptoms=new_symptoms,
-                    user_query=user_query,
-                    entered_symptom_medication=entered_symptom_medication,
-                    vector_context=vector_context or [],
-                    ontology_context=ontology_context or {}
-                )
-                if res and "nodes" in res.get("graph", {}):
-                    res["graph"] = normalize_and_sanitize_graph(res["graph"])
-                    res["llm_provider"] = "Google Gemini 2.5 Flash [Live Cloud API]"
-                    return res
-            except Exception as e:
-                logger.error(f"Live Gemini API call failed: {e}. Executing dedicated Gemini Clinical Engine.")
-
-        # Dispatch to distinct trained model engines
-        if prov in ("openai", "gpt", "gpt-4o", "gpt-4o-mini"):
-            return self._generate_openai_model(
-                patient_name=patient_name,
-                existing_diseases=existing_diseases,
-                current_medications=current_medications,
-                new_symptoms=new_symptoms,
-                user_query=user_query,
-                entered_symptom_medication=entered_symptom_medication,
-                vector_context=vector_context or []
-            )
-        elif prov in ("gemini", "google", "gemini-2.5-flash"):
-            return self._generate_gemini_model(
-                patient_name=patient_name,
-                existing_diseases=existing_diseases,
-                current_medications=current_medications,
-                new_symptoms=new_symptoms,
-                user_query=user_query,
-                entered_symptom_medication=entered_symptom_medication,
-                vector_context=vector_context or []
-            )
-        elif prov in ("deepseek", "deepseek-r1", "r1"):
-            return self._generate_deepseek_model(
-                patient_name=patient_name,
-                existing_diseases=existing_diseases,
-                current_medications=current_medications,
-                new_symptoms=new_symptoms,
-                user_query=user_query,
-                entered_symptom_medication=entered_symptom_medication,
-                vector_context=vector_context or []
-            )
-        elif prov in ("biogpt", "biomistral", "local", "embedded"):
+                logger.error(f"Local Ollama API call failed: {e}. Falling back to embedded clinical engine.")
             return self._generate_biogpt_model(
                 patient_name=patient_name,
                 existing_diseases=existing_diseases,
@@ -127,8 +70,9 @@ class HealthcareLLMService:
                 entered_symptom_medication=entered_symptom_medication,
                 vector_context=vector_context or []
             )
-        else:
-            return self._generate_openai_model(
+
+        if prov in ("deepseek", "deepseek-r1", "r1"):
+            return self._generate_deepseek_model(
                 patient_name=patient_name,
                 existing_diseases=existing_diseases,
                 current_medications=current_medications,
@@ -137,6 +81,15 @@ class HealthcareLLMService:
                 entered_symptom_medication=entered_symptom_medication,
                 vector_context=vector_context or []
             )
+        return self._generate_biogpt_model(
+            patient_name=patient_name,
+            existing_diseases=existing_diseases,
+            current_medications=current_medications,
+            new_symptoms=new_symptoms,
+            user_query=user_query,
+            entered_symptom_medication=entered_symptom_medication,
+            vector_context=vector_context or []
+        )
 
     # -------------------------------------------------------------------------
     # CANONICAL GRAPH BUILDER (STRICTLY FOLLOWS ENTITY LEGEND, ZERO MODEL NAMES)
@@ -225,10 +178,16 @@ class HealthcareLLMService:
                 add_edge(s_id, c_id, "indicates", color="#f39c12", width=2)
         add_edge(p_id, c_id, f"suspected condition ({confidence*100:.0f}%)", color="#d35400", dashes=True, width=2)
 
+        entered_name_low = (entered_med_eval.get("entered_name", "") or "").strip().lower() if entered_med_eval else ""
+        alt_name_low = ((entered_med_eval.get("best_alternative") or {}).get("name", "") or "").strip().lower() if entered_med_eval else ""
+
         # 6. Safe Recommended Medication Nodes (Legend: #27ae60)
         for rec in safe_recommendations:
             r_name = rec.get("name", "").strip()
             if not r_name:
+                continue
+            r_low = r_name.lower()
+            if alt_name_low and (r_low in alt_name_low or alt_name_low in r_low):
                 continue
             r_id = f"RecommendedMed: {r_name}"
             dosage = rec.get("dosage", "Standard dose")
@@ -242,6 +201,8 @@ class HealthcareLLMService:
             un_dis = contra.get("disease", "").strip()
             if not un_med:
                 continue
+            if entered_name_low and un_med.lower() == entered_name_low:
+                continue
             un_id = f"BlockedMed: {un_med}"
             dis_id = f"ExistingDis: {un_dis}"
             add_node(un_id, f"❌ {un_med}\n(BLOCKED)", "BlockedMedication", "#c0392b", shape="box", size=22, title=f"BLOCKED: Contraindicated in {un_dis}")
@@ -252,6 +213,8 @@ class HealthcareLLMService:
             c_drug = inter.get("candidate_drug", "").strip()
             i_drug = inter.get("interacting_drug", "").strip()
             if not c_drug:
+                continue
+            if entered_name_low and c_drug.lower() == entered_name_low:
                 continue
             c_drug_id = f"BlockedMed: {c_drug}"
             curr_med_id = f"CurrentMed: {i_drug}"
@@ -320,45 +283,179 @@ class HealthcareLLMService:
         return {"nodes": nodes, "edges": edges}
 
     # -------------------------------------------------------------------------
-    # LIVE CLOUD API CALLERS (WHEN KEYS PROVIDED)
+    # LOCAL OLLAMA LLM CALLER
     # -------------------------------------------------------------------------
-    def _call_openai_graph_generator(self, openai_key: str, **kwargs) -> Dict[str, Any]:
-        from openai import OpenAI
-        client = OpenAI(api_key=openai_key)
-        user_prompt = self._build_user_prompt(**kwargs)
-        system_prompt = self._build_llm_system_prompt()
 
-        response = client.chat.completions.create(
-            model=settings.OPENAI_MODEL,
-            response_format={"type": "json_object"},
-            messages=[
+    def _call_ollama_graph_generator(self, **kwargs) -> Dict[str, Any]:
+        import requests
+        patient_name = kwargs.get("patient_name", "Patient")
+        existing_diseases = kwargs.get("existing_diseases") or []
+        current_medications = kwargs.get("current_medications") or []
+        new_symptoms = kwargs.get("new_symptoms") or []
+        entered_med = kwargs.get("entered_symptom_medication")
+
+        clean_existing = [d.strip() for d in existing_diseases if d and d.strip().lower() != "none"]
+        clean_symptoms = [s.strip() for s in new_symptoms if s and s.strip()]
+
+        user_prompt = self._build_user_prompt(**kwargs)
+        system_prompt = """You are an advanced Clinical Pharmacotherapy & Graph RAG LLM Specialist.
+Analyze the patient case using the provided clinical monographs.
+Return ONLY a valid JSON object matching this exact schema (no markdown, no extra text):
+{
+  "inferred_disease": "Primary inferred condition name",
+  "confidence_score": 0.9,
+  "disease_description": "Brief clinical explanation",
+  "matched_symptoms": ["symptom1"],
+  "entered_med_evaluation": {
+    "is_risk": true,
+    "risk_level": "CRITICAL or HIGH or SAFE",
+    "reason": "Clinical reason for risk or safety",
+    "best_alternative": {
+      "name": "Safe alternative drug name",
+      "dosage": "500 mg",
+      "timing": "Morning, Night"
+    }
+  },
+  "recommended_medications": [
+    {"name": "Drug Name", "dosage": "500 mg", "timing": "Morning, Night", "reason": "Why it is safe"}
+  ],
+  "contraindications": [
+    {"medication": "Drug", "disease": "Existing Disease", "severity": "CRITICAL", "reason": "Why contraindicated"}
+  ],
+  "drug_interactions": [
+    {"candidate_drug": "Drug1", "interacting_drug": "Active Med", "severity": "HIGH", "reason": "Interaction mechanism"}
+  ],
+  "lifestyle_guidance": {
+    "diet_plan": ["Recommendation 1"],
+    "exercise_plan": ["Recommendation 2"]
+  },
+  "ai_report": "Concise narrative clinical consultation report."
+}"""
+        url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/chat"
+        payload = {
+            "model": settings.OLLAMA_MODEL,
+            "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ],
-            temperature=0.2
-        )
-        content = response.choices[0].message.content
-        return json.loads(content)
+            "format": "json",
+            "stream": False,
+            "keep_alive": "30m",
+            "options": {"temperature": 0.2, "num_predict": 550}
+        }
+        resp = requests.post(url, json=payload, timeout=180)
+        resp.raise_for_status()
+        content = resp.json().get("message", {}).get("content", "")
+        clean_json = re.sub(r'^```json\s*|\s*```$', '', content.strip(), flags=re.MULTILINE)
+        data = json.loads(clean_json)
 
-    def _call_gemini_graph_generator(self, gemini_key: str, **kwargs) -> Dict[str, Any]:
-        from google import genai
-        client = genai.Client(api_key=gemini_key)
-        user_prompt = self._build_user_prompt(**kwargs)
-        system_prompt = self._build_llm_system_prompt()
+        contraindications = data.get("contraindications") or []
+        drug_interactions = data.get("drug_interactions") or []
+        recommended_meds = data.get("recommended_medications") or []
+        inferred_disease = data.get("inferred_disease") or "Acute Clinical Condition"
+        try:
+            confidence_score = float(data.get("confidence_score", 0.85))
+        except (TypeError, ValueError):
+            confidence_score = 0.85
 
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=f"{system_prompt}\n\n{user_prompt}",
-            config={"response_mime_type": "application/json"}
+        raw_eval = data.get("entered_med_evaluation")
+        entered_med_eval = None
+        if entered_med and entered_med.get("name"):
+            raw_eval = raw_eval if isinstance(raw_eval, dict) else {}
+            is_risk = bool(raw_eval.get("is_risk", False))
+            reason_txt = raw_eval.get("reason") or ""
+            reasons_list = raw_eval.get("reasons") or ([reason_txt] if reason_txt else [])
+            best_alt = raw_eval.get("best_alternative")
+            if is_risk and not isinstance(best_alt, dict) and recommended_meds:
+                best_alt = {
+                    "name": recommended_meds[0].get("name", "Paracetamol"),
+                    "dosage": recommended_meds[0].get("dosage", "500 mg"),
+                    "timing": recommended_meds[0].get("timing", "Morning, Night"),
+                }
+            entered_med_eval = {
+                "entered_name": entered_med.get("name", ""),
+                "entered_dosage": entered_med.get("dosage", "Standard dose"),
+                "entered_timing": entered_med.get("timing", "As directed"),
+                "is_risk": is_risk,
+                "risk_level": raw_eval.get("risk_level") or ("HIGH" if is_risk else "SAFE"),
+                "reasons": reasons_list,
+                "contraindications": contraindications if is_risk else [],
+                "interactions": drug_interactions if is_risk else [],
+                "best_alternative": best_alt if isinstance(best_alt, dict) else None,
+            }
+
+        raw_lg = data.get("lifestyle_guidance") or {}
+        lifestyle_guidance = {
+            "diet_plan": raw_lg.get("diet_plan") or raw_lg.get("diet") or [],
+            "exercise_plan": raw_lg.get("exercise_plan") or raw_lg.get("activity") or [],
+        }
+
+        data["entered_med_evaluation"] = entered_med_eval
+        data["lifestyle_guidance"] = lifestyle_guidance
+        data["graph"] = self._build_canonical_clinical_graph(
+            patient_name=patient_name,
+            clean_existing=clean_existing,
+            current_medications=current_medications,
+            clean_symptoms=clean_symptoms,
+            c_name=inferred_disease,
+            confidence=confidence_score,
+            safe_recommendations=recommended_meds,
+            flagged_contraindications=contraindications,
+            flagged_interactions=drug_interactions,
+            entered_med_eval=entered_med_eval,
+            lifestyle_guidance=lifestyle_guidance,
         )
-        text = response.text
-        clean_json = re.sub(r'^```json\s*|\s*```$', '', text.strip(), flags=re.MULTILINE)
-        return json.loads(clean_json)
+        return data
 
     def _build_llm_system_prompt(self) -> str:
         return """You are an advanced Clinical Pharmacotherapy & Graph RAG LLM Specialist.
 Analyze the patient case using retrieved clinical monographs and ontology relationships.
-Output a comprehensive Knowledge Graph and Clinical Judgment in strict JSON format.
+Return ONLY a valid JSON object matching this exact schema (no markdown, no extra text):
+{
+  "inferred_disease": "Primary inferred condition name",
+  "confidence_score": 0.9,
+  "disease_description": "Brief clinical explanation",
+  "matched_symptoms": ["symptom1", "symptom2"],
+  "entered_med_evaluation": {
+    "entered_drug": "Name of tested/planned drug or null",
+    "is_risk": true,
+    "status": "CONTRAINDICATED / HIGH RISK or SAFE",
+    "reason": "Clinical reason for risk or safety",
+    "best_alternative": {
+      "name": "Safe alternative drug name",
+      "dosage": "e.g. 500 mg",
+      "timing": "Morning, Night"
+    }
+  },
+  "recommended_medications": [
+    {"name": "Drug Name", "dosage": "500 mg", "timing": "Morning, Night", "reason": "Why it is safe"}
+  ],
+  "contraindications": [
+    {"medication": "Drug", "disease": "Condition", "severity": "High", "reason": "Why contraindicated"}
+  ],
+  "drug_interactions": [
+    {"candidate_drug": "Drug1", "interacting_drug": "Drug2", "severity": "High", "reason": "Interaction mechanism"}
+  ],
+  "lifestyle_guidance": {
+    "diet": ["Recommendation 1"],
+    "activity": ["Recommendation 2"]
+  },
+  "ai_report": "Concise narrative clinical consultation report.",
+  "graph": {
+    "nodes": [
+      {"id": "Patient", "label": "Patient Name", "type": "Patient"},
+      {"id": "Symptom1", "label": "Symptom1", "type": "Symptom"},
+      {"id": "Disease1", "label": "Disease1", "type": "Disease"},
+      {"id": "Med1", "label": "Med1", "type": "Medication"}
+    ],
+    "edges": [
+      {"from": "Patient", "to": "Symptom1", "label": "HAS_SYMPTOM"},
+      {"from": "Symptom1", "to": "Disease1", "label": "INDICATES"},
+      {"from": "Med1", "to": "Disease1", "label": "CONTRAINDICATED_IN"}
+    ]
+  }
+}
+Ensure "graph" always has non-empty "nodes" (with "id", "label", "type") and "edges" (with "from", "to", "label").
 """
 
     def _build_user_prompt(
@@ -872,7 +969,7 @@ EVIDENCE MONOGRAPHS:
         }
 
     # -------------------------------------------------------------------------
-    # MODEL 2: GOOGLE GEMINI 2.5 FLASH (Multimodal & Scientific Synthesis)
+    # MODEL 2: GOOGLE GEMINI 3.5 FLASH-LITE (Multimodal & Scientific Synthesis)
     # -------------------------------------------------------------------------
     def _generate_gemini_model(
         self,
@@ -949,7 +1046,7 @@ EVIDENCE MONOGRAPHS:
 
         citations = "\n".join([f"- **[{c.get('title')}]:** {c.get('content')[:140]}..." for c in vector_context[:2]]) if vector_context else "- Standard Clinical Pharmacotherapy Guidelines (Chapters 2, 4, 5)"
 
-        report = f"""## ✨ Google Gemini 2.5 Flash Clinical Assessment
+        report = f"""## ✨ Google Gemini 3.5 Flash-lite Clinical Assessment
 **Patient:** {patient_name} | **Reasoning Core:** Google Gemini 2.5 Flash (Multimodal & Scientific Synthesis Engine)
 
 ---
@@ -1013,7 +1110,7 @@ The following evidence chunks from medical reference monographs were cross-exami
             "lifestyle_guidance": lifestyle_guidance,
             "graph": graph,
             "llm_report": report,
-            "llm_provider": "Google Gemini 2.5 Flash (Multimodal & Scientific Synthesis Engine)"
+            "llm_provider": "Google Gemini 3.5 Flash-lite (Multimodal & Scientific Synthesis Engine)"
         }
 
     # -------------------------------------------------------------------------

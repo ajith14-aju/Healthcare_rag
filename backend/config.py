@@ -10,7 +10,7 @@ load_dotenv(BASE_DIR / ".env")
 class Settings:
     # App
     APP_NAME: str = "Healthcare Graph RAG"
-    API_PREFIX: str = "/api"
+    API_PREFIX: str = "sk-"
     DEBUG: bool = True
     SECRET_KEY: str = os.getenv("SECRET_KEY", "healthcare-graph-rag-super-secret-key-2026")
     ALGORITHM: str = "HS256"
@@ -29,10 +29,9 @@ class Settings:
     NEO4J_PASSWORD: str = os.getenv("NEO4J_PASSWORD", "password")
     NEO4J_ENABLED: bool = os.getenv("NEO4J_ENABLED", "false").lower() in ("true", "1")
 
-    # LLM API (Stack Requirement 2: OpenAI API & Gemini API)
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    # Local LLM (Ollama)
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 
     # Paths
     DATA_DIR: Path = BASE_DIR / "data"

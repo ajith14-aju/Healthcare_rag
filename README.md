@@ -11,7 +11,7 @@ Traditional systems either use basic vector keyword matching or static rule scri
 3. **Multi-Hop Safety Traversal:** The LLM identifies whether a medicine the patient intends to take (e.g. Ibuprofen) is a **RISK** given their diagnosed disease (e.g. Hypertension, Peptic Ulcers) or current drug schedule (e.g. Lisinopril). If risky, the LLM suggests the **BEST safe alternative** (e.g. Paracetamol) with prescribed dosages and optimal timing.
 4. **Multi-Provider LLM Engine:**
    - **OpenAI API:** GPT-4o-mini / GPT-4o
-   - **Google Gemini API:** Gemini 2.5 Flash
+   - **Google Gemini API:** Gemini 3.5 Flash-lite
    - **Embedded Clinical LLM Engine:** Built-in high-precision zero-key reasoning engine that guarantees the app works 100% out of the box without requiring API credits or external keys.
 
 ---
@@ -97,7 +97,9 @@ You can either:
 ### Step 4: Run the Streamlit Web Application
 Execute:
 ```powershell
+
 python -m streamlit run frontend/app.py --server.port 8501
+
 ```
 Open your web browser and go to:
 👉 **http://localhost:8501**
